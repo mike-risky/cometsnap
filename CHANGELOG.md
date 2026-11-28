@@ -9,6 +9,10 @@ Changes merged after the last release show up under "Latest build" first: they a
 
 ## Latest build
 
+Nothing new since v1.4.0 yet.
+
+## v1.4.0 — 28 November 2026
+
 ### New
 - **Share-ready style, your way.** Make screenshots look the way they do in social posts, and build the look
   yourself in the new **Style studio** with a big live preview: rounded or square corners, a border in any color,
@@ -23,7 +27,7 @@ Changes merged after the last release show up under "Latest build" first: they a
   itself is copied and saved exactly as before, and nothing opens on its own. Want only the code? Ctrl+Alt+Q
   (⌘⇧1 on macOS, or the tray menu) scans an area and copies the code right away, barcodes too (EAN, UPC, Code 128,
   Data Matrix and more). Everything is read offline. Turn the spotting off in Settings. Windows, macOS and Linux.
-- **Updates come to you, on every platform.** Once a day Cometsnap quietly asks GitHub whether a new version
+- **One-click updates, on every platform.** Once a day Cometsnap quietly asks GitHub whether a new version
   is out. If there is one, a small card says "Cometsnap 1.4 is here" with what the new version brings, in your
   language, plus **Update now**, **Later** and **Skip this version**. Nothing installs without your click.
   - **Windows (installed):** one click downloads the small installer, checks it, installs it and restarts Cometsnap.
@@ -38,6 +42,12 @@ Changes merged after the last release show up under "Latest build" first: they a
   Cometsnap in four short lines (press, let go and it's copied and saved, click the Copied card to edit, find
   your snaps in the tray) plus the handy shortcuts: video, GIF, copy text and the color picker. It shows the
   keys you actually have, on Windows, macOS and Linux, in all 8 languages.
+
+### Fixed
+- **Windows: the first capture after a long break could get stuck on one screen.** Another app (a game, a
+  remote desktop window, the sign-in screen after sleep) sometimes left the mouse pointer locked to one screen.
+  Cometsnap now frees it as soon as capture opens. Print Screen is also caught more reliably after the PC
+  wakes up, so it no longer falls through to Snipping Tool.
 
 ## v1.3.1 — 28 November 2026
 

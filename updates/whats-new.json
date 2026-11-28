@@ -1,45 +1,46 @@
 {
   "//": "Short lines for the in-app 'Cometsnap X is here' card, in all 8 languages, newest first. 'latest' is what the next release adds: rename it to the version number (e.g. \"1.4.0\") when you tag the release, together with CHANGELOG.md, and start a new empty 'latest'. At most 2 or 3 short lines per version.",
-  "latest": {
+  "latest": {},
+  "1.4.0": {
     "en": [
       "Share-ready style: build your own look in the Style studio (corners, shadow, glow, backdrop).",
       "QR codes in a capture are spotted for you: Copy QR or Open link right on the Copied card.",
-      "Updates come to you: a small card like this one says what's new, and nothing installs without your click."
+      "One-click updates: a small card like this one says what's new, and nothing installs without your click."
     ],
     "fr": [
       "Style prêt à partager : créez votre look dans le Studio de style (coins, ombre, lueur, arrière-plan).",
       "Les codes QR d’une capture sont repérés pour vous : Copier le QR ou Ouvrir le lien sur la carte Copié.",
-      "Les mises à jour viennent à vous : une petite carte comme celle-ci dit ce qui est nouveau, et rien ne s’installe sans votre clic."
+      "Mises à jour en un clic : une petite carte comme celle-ci dit ce qui est nouveau, et rien ne s’installe sans votre clic."
     ],
     "de": [
       "Teilbarer Stil: Gestalte deinen Look im Stil-Studio (Ecken, Schatten, Leuchten, Hintergrund).",
       "QR-Codes in einer Aufnahme werden erkannt: QR kopieren oder Link öffnen direkt auf der Kopiert-Karte.",
-      "Updates kommen zu Ihnen: Eine kleine Karte wie diese sagt, was neu ist, und ohne Ihren Klick wird nichts installiert."
+      "Updates mit einem Klick: Eine kleine Karte wie diese sagt, was neu ist, und ohne Ihren Klick wird nichts installiert."
     ],
     "it": [
       "Stile pronto da condividere: crea il tuo look nello Studio stile (angoli, ombra, bagliore, sfondo).",
       "I codici QR in una cattura vengono riconosciuti: Copia QR o Apri il link direttamente sulla scheda Copiato.",
-      "Gli aggiornamenti arrivano da te: una piccola scheda come questa dice cosa c’è di nuovo, e niente si installa senza il tuo clic."
+      "Aggiornamenti con un clic: una piccola scheda come questa dice cosa c’è di nuovo, e niente si installa senza il tuo clic."
     ],
     "es": [
       "Estilo listo para compartir: crea tu look en el Estudio de estilo (esquinas, sombra, brillo, fondo).",
       "Los códigos QR de una captura se detectan solos: Copiar QR o Abrir el enlace en la tarjeta Copiado.",
-      "Las actualizaciones vienen a ti: una tarjetita como esta cuenta las novedades, y nada se instala sin tu clic."
+      "Actualizaciones en un clic: una tarjetita como esta cuenta las novedades, y nada se instala sin tu clic."
     ],
     "pt": [
       "Estilo pronto para compartilhar: crie seu visual no Estúdio de estilo (cantos, sombra, brilho, fundo).",
       "Códigos QR numa captura são detectados para você: Copiar QR ou Abrir o link no cartão Copiado.",
-      "As atualizações vêm até você: um cartãozinho como este conta as novidades, e nada é instalado sem o seu clique."
+      "Atualizações em um clique: um cartãozinho como este conta as novidades, e nada é instalado sem o seu clique."
     ],
     "zh": [
       "分享就绪的样式：在样式工作室里打造你的外观（圆角、阴影、光晕、背景）。",
       "自动发现截图中的二维码：在“已复制”卡片上直接复制二维码或打开链接。",
-      "更新会主动来找你：像这样的小卡片告诉你有什么新内容，不经你点击，什么都不会安装。"
+      "一键更新：像这样的小卡片告诉你有什么新内容，不经你点击，什么都不会安装。"
     ],
     "hi": [
       "शेयर के लिए तैयार स्टाइल: स्टाइल स्टूडियो में अपना लुक बनाएँ (कोने, छाया, चमक, बैकग्राउंड)।",
       "कैप्चर में QR कोड अपने आप पहचाने जाते हैं: Copied कार्ड पर ही QR कॉपी करें या लिंक खोलें।",
-      "अपडेट खुद आपके पास आते हैं: ऐसा ही एक छोटा कार्ड बताता है कि नया क्या है, और आपके क्लिक के बिना कुछ भी इंस्टॉल नहीं होता।"
+      "एक क्लिक में अपडेट: ऐसा ही एक छोटा कार्ड बताता है कि नया क्या है, और आपके क्लिक के बिना कुछ भी इंस्टॉल नहीं होता।"
     ]
   }
 }
