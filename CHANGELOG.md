@@ -27,7 +27,7 @@ Nothing new since v1.4.0 yet.
   itself is copied and saved exactly as before, and nothing opens on its own. Want only the code? Ctrl+Alt+Q
   (⌘⇧1 on macOS, or the tray menu) scans an area and copies the code right away, barcodes too (EAN, UPC, Code 128,
   Data Matrix and more). Everything is read offline. Turn the spotting off in Settings. Windows, macOS and Linux.
-- **Updates come to you, on every platform.** Once a day Cometsnap quietly asks GitHub whether a new version
+- **One-click updates, on every platform.** Once a day Cometsnap quietly asks GitHub whether a new version
   is out. If there is one, a small card says "Cometsnap 1.4 is here" with what the new version brings, in your
   language, plus **Update now**, **Later** and **Skip this version**. Nothing installs without your click.
   - **Windows (installed):** one click downloads the small installer, checks it, installs it and restarts Cometsnap.
