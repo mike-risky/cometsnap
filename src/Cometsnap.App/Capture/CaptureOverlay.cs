@@ -266,6 +266,7 @@ public sealed class CaptureOverlay : Window
         Activate();
         Win32.SetForegroundWindow(_hwnd);
         Keyboard.Focus(this);
+        FreeCursor();
         CatchEarlyPress();
 
         _framesUntilVisible = 2;
@@ -284,6 +285,22 @@ public sealed class CaptureOverlay : Window
         if (--_framesUntilVisible > 0) return;
         CompositionTarget.Rendering -= OnRendering;
         if (_mode != Mode.Idle) SetDwm(Win32.DWMWA_CLOAK, 0);
+    }
+
+    /// <summary>
+    /// Another app (a game, a remote desktop or VM window, the sign-in screen after a long
+    /// sleep...) can leave the mouse pointer confined to one screen with ClipCursor, and Windows
+    /// keeps that confinement when our overlay takes over. The pointer then stops at the screen
+    /// edge and the selection can't reach the other screen. The overlay spans every screen, so
+    /// lift any confinement while it is open; checking is cheap, so do it on every move too in
+    /// case the other app confines it again.
+    /// </summary>
+    private void FreeCursor()
+    {
+        if (!Win32.GetClipCursor(out var clip) || _screen is null) return;
+        var b = _screen.Bounds;
+        if (clip.Left > b.X || clip.Top > b.Y || clip.Right < b.Right || clip.Bottom < b.Bottom)
+            Win32.ClipCursor(IntPtr.Zero);
     }
 
     /// <summary>
@@ -437,6 +454,7 @@ public sealed class CaptureOverlay : Window
     private void OnMouseMove(object sender, MouseEventArgs e)
     {
         if (_mode == Mode.Idle) return;
+        FreeCursor();
         var pos = e.GetPosition(_root);
         _cx = Math.Clamp((int)Math.Floor(pos.X), 0, _full.Width - 1);
         _cy = Math.Clamp((int)Math.Floor(pos.Y), 0, _full.Height - 1);
