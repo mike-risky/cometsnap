@@ -1,6 +1,7 @@
 {
   "//": "Short lines for the in-app 'Cometsnap X is here' card, in all 8 languages, newest first. 'latest' is what the next release adds: rename it to the version number (e.g. \"1.4.0\") when you tag the release, together with CHANGELOG.md, and start a new empty 'latest'. At most 2 or 3 short lines per version.",
-  "latest": {
+  "latest": {},
+  "1.4.0": {
     "en": [
       "Share-ready style: build your own look in the Style studio (corners, shadow, glow, backdrop).",
       "QR codes in a capture are spotted for you: Copy QR or Open link right on the Copied card.",
