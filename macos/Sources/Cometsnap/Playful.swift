@@ -87,7 +87,7 @@ final class DragOut: NSObject, NSDraggingSource {
 /// logo's own 64 × 64 grid (y down), the same shapes as on Windows.
 enum SeasonalArt {
     static var current: Season {
-        guard let app = NSApp.delegate as? AppController, app.settings.seasonalLooks else { return .none }
+        guard let app = NSApp.delegate as? AppController, app.settings.seasonalLooks, app.settings.playful else { return .none }
         return Season.at(Date())
     }
 

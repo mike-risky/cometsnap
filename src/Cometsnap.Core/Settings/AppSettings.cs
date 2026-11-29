@@ -133,6 +133,15 @@ public sealed class AppSettings
     /// <summary>App language: "en", "fr", "de", "it", or empty to follow Windows (English otherwise).</summary>
     public string Language { get; set; } = "";
 
+    /// <summary>
+    /// Minimal mode: a clean, neutral look with plain wording. No space theme, no animations,
+    /// celebrations or seasonal looks. Every feature keeps working. Off by default.
+    /// </summary>
+    public bool MinimalMode { get; set; }
+
+    /// <summary>Playful touches are allowed (Minimal mode is off).</summary>
+    [JsonIgnore] public bool Playful => !MinimalMode;
+
     // ---- playful touches (all discreet, none of them ever delays a capture)
 
     /// <summary>A tiny meteor shower for snap milestones, and a monthly "you captured N snaps" card.</summary>

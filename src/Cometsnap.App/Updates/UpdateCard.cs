@@ -120,7 +120,7 @@ public sealed class UpdateCard : Window
         foreach (var line in lines)
         {
             var bullet = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-            var star = new TextBlock { Text = "✦", Foreground = CaptureLook.AccentBrush, FontSize = 11, Margin = new Thickness(0, 2, 8, 0) };
+            var star = new TextBlock { Text = SpaceTheme.Minimal ? "•" : "✦", Foreground = CaptureLook.AccentBrush, FontSize = 11, Margin = new Thickness(0, 2, 8, 0) };
             DockPanel.SetDock(star, Dock.Left);
             bullet.Children.Add(star);
             bullet.Children.Add(new TextBlock { Text = line, FontSize = 13, TextWrapping = TextWrapping.Wrap, MaxWidth = 290 });

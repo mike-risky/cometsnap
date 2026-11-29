@@ -41,6 +41,7 @@ public sealed class CometApp : Application
     private PrintScreenHook? _printScreen;
     private EditCard? _card;
     private Season _season;
+    private bool _neonTray;
     private DispatcherTimer? _seasonTimer;
     private SettingsWindow? _settingsWindow;
     private readonly HashSet<string> _failedHotkeys = new(StringComparer.OrdinalIgnoreCase);
@@ -102,6 +103,7 @@ public sealed class CometApp : Application
 
         Settings = AppSettings.Load(Paths.SettingsFile);
         L.Use(Settings.Language);
+        UseMinimalLook(Settings.MinimalMode);
         Theme.CaptureLook.Use(Settings.CaptureTheme);
         Log.Info($"Language: {L.Language}");
         TrySaveSettings(); // writes defaults on first run and keeps upgrades of older files
@@ -600,7 +602,7 @@ public sealed class CometApp : Application
     {
         var happened = SnapMilestones.Record(Settings, DateTime.Now);
         TrySaveSettings();
-        if (!Settings.Celebrations) return;
+        if (!Settings.Celebrations || !Settings.Playful) return;
 
         var delay = TimeSpan.FromMilliseconds(900); // after the comet has landed
         if (happened.FinishedMonth is { } month)
@@ -631,6 +633,7 @@ public sealed class CometApp : Application
     /// <summary>↑ ↑ ↓ ↓ ← → ← → B A in the tray panel.</summary>
     public void MeteorShowerEasterEgg()
     {
+        if (!Settings.Playful) return;
         Log.Info("Konami code: meteor shower");
         MeteorShower.Play(SystemParameters.WorkArea, 70, TimeSpan.FromSeconds(3.6), "☄ " + L.T("METEOR SHOWER") + " ☄", L.T("You found the secret. Make a wish!"), captionAtBottom: false);
     }
@@ -667,6 +670,34 @@ public sealed class CometApp : Application
         TrySaveSettings();
         L.Use(code);
         Log.Info($"Language switched to {L.Language}");
+        RebuildShell();
+    }
+
+    /// <summary>
+    /// Minimal mode on or off, right away: plain colors, fonts and wording, no animations or
+    /// celebrations, and the neon outline as the tray icon. Open editors keep their look until closed.
+    /// </summary>
+    public void SetMinimalMode(bool on)
+    {
+        if (Settings.MinimalMode == on) return;
+        Settings.MinimalMode = on;
+        TrySaveSettings();
+        UseMinimalLook(on);
+        Log.Info(on ? "Minimal mode on" : "Minimal mode off");
+        RebuildShell();
+        ApplySeason();
+    }
+
+    private static void UseMinimalLook(bool on)
+    {
+        L.Plain = on;
+        Theme.SpaceTheme.Minimal = on;
+        AnnotationDocument.PlainSteps = on;
+    }
+
+    /// <summary>Rebuilds the tray panel, the Copied card and the menu (after a language or look change).</summary>
+    private void RebuildShell()
+    {
         if (_flyout is not null && _tray is not null)
         {
             _flyout.Close();
@@ -702,18 +733,20 @@ public sealed class CometApp : Application
     /// <summary>Snowy comet in December, pumpkin comet at Halloween (tray icon and panel header).</summary>
     public void ApplySeason()
     {
-        var season = Settings.SeasonalSkins ? Seasons.For(DateTime.Now) : Season.None;
-        if (season == _season) return;
+        var season = Settings.SeasonalSkins && Settings.Playful ? Seasons.For(DateTime.Now) : Season.None;
+        if (season == _season && Settings.MinimalMode == _neonTray) return;
         _season = season;
+        _neonTray = Settings.MinimalMode;
         var size = Math.Max(16, Win32.GetSystemMetrics(49 /* SM_CXSMICON */));
-        _tray?.SetSeasonIcon(SeasonalArt.CreateTrayIcon(season, size));
+        // Minimal mode: the comet as a small neon outline. Otherwise the logo (or its seasonal look).
+        _tray?.SetSeasonIcon(_neonTray ? NeonComet.CreateTrayIcon(size) : SeasonalArt.CreateTrayIcon(season, size));
         _flyout?.SetSeason(season);
     }
 
     /// <summary>Sends the comet from a screen point (physical pixels) into the tray, carrying the capture.</summary>
     public void LaunchComet(Point start, System.Windows.Media.Imaging.BitmapSource? image = null)
     {
-        if (!Settings.ShowCometAnimation || _comet is null || _tray is null) return;
+        if (!Settings.ShowCometAnimation || !Settings.Playful || _comet is null || _tray is null) return;
         Point end;
         if (_tray.GetIconRect() is { } icon)
         {

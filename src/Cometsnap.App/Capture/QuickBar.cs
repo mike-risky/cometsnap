@@ -85,9 +85,9 @@ public sealed class QuickBar : Border
             b.BorderBrush = string.Equals(c, color, StringComparison.OrdinalIgnoreCase) ? SpaceTheme.StarWhiteBrush : Brushes.Transparent;
     }
 
-    private static readonly SolidColorBrush ActiveBrush = Frozen(Color.FromArgb(0x66, SpaceTheme.CometBlue.R, SpaceTheme.CometBlue.G, SpaceTheme.CometBlue.B));
-    private static readonly SolidColorBrush HoverBrush = Frozen(Color.FromArgb(0xFF, SpaceTheme.NavyLight.R, SpaceTheme.NavyLight.G, SpaceTheme.NavyLight.B));
-    private static readonly SolidColorBrush AccentBrush = SpaceTheme.TerracottaBrush;
+    private static SolidColorBrush ActiveBrush => Frozen(Color.FromArgb(0x66, SpaceTheme.CometBlue.R, SpaceTheme.CometBlue.G, SpaceTheme.CometBlue.B));
+    private static SolidColorBrush HoverBrush => Frozen(Color.FromArgb(0xFF, SpaceTheme.NavyLight.R, SpaceTheme.NavyLight.G, SpaceTheme.NavyLight.B));
+    private static SolidColorBrush AccentBrush => SpaceTheme.TerracottaBrush;
 
     private void AddTool(Panel row, AnnotationTool tool, UIElement icon, string tip)
     {

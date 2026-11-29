@@ -17,6 +17,11 @@ public struct AppSettings: Codable, Equatable {
     public var recordSystemAudio = true
     public var gifFramesPerSecond = 15
     public var videoFramesPerSecond = 30
+    /// Minimal mode: a clean, neutral look with plain wording. No space theme, no animations,
+    /// celebrations or seasonal looks. Every feature keeps working. Off by default.
+    public var minimalMode = false
+    /// Playful touches are allowed (Minimal mode is off).
+    public var playful: Bool { !minimalMode }
     /// Milestone meteor showers and the monthly recap.
     public var celebrations = true
     /// Pumpkin comet in late October, snowy comet in December.
@@ -61,7 +66,7 @@ public struct AppSettings: Codable, Equatable {
              takeOverSystemShortcut, firstRunDone, recordSystemAudio, gifFramesPerSecond, videoFramesPerSecond,
              celebrations, seasonalLooks, constellationSteps, snapCount, snapMonth, snapMonthCount, snapCountSeeded, language, captureTheme,
              saveEveryCapture, fileNamePattern, imageFormat, askWhereToSave, openEditorAfterCapture, nameCounter, hotkeys,
-             snapStyle, styleOnCopy, styleOnExport, stylePerShot, detectQrCodes
+             snapStyle, styleOnCopy, styleOnExport, stylePerShot, detectQrCodes, minimalMode
     }
 
     public init(from decoder: Decoder) throws {
@@ -78,6 +83,7 @@ public struct AppSettings: Codable, Equatable {
         firstRunDone = (try? c.decodeIfPresent(Bool.self, forKey: .firstRunDone)) ?? d.firstRunDone
         recordSystemAudio = (try? c.decodeIfPresent(Bool.self, forKey: .recordSystemAudio)) ?? d.recordSystemAudio
         gifFramesPerSecond = min(30, max(5, (try? c.decodeIfPresent(Int.self, forKey: .gifFramesPerSecond)) ?? d.gifFramesPerSecond))
+        minimalMode = (try? c.decodeIfPresent(Bool.self, forKey: .minimalMode)) ?? d.minimalMode
         celebrations = (try? c.decodeIfPresent(Bool.self, forKey: .celebrations)) ?? d.celebrations
         seasonalLooks = (try? c.decodeIfPresent(Bool.self, forKey: .seasonalLooks)) ?? d.seasonalLooks
         constellationSteps = (try? c.decodeIfPresent(Bool.self, forKey: .constellationSteps)) ?? d.constellationSteps

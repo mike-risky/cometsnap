@@ -202,6 +202,7 @@ final class SettingsWindow: NSWindow {
     private let audio = NSButton(checkboxWithTitle: L.t("Record the Mac's sound in videos"), target: nil, action: nil)
     private let celebrations = NSButton(checkboxWithTitle: L.t("Little celebrations (a tiny meteor shower at 100, 1,000… snaps, and a monthly recap)"), target: nil, action: nil)
     private let seasonal = NSButton(checkboxWithTitle: L.t("Seasonal looks (a pumpkin comet for Halloween, a snowy one in December)"), target: nil, action: nil)
+    private let minimalBox = NSButton(checkboxWithTitle: L.t("Minimal mode"), target: nil, action: nil)
     private let loupe = NSPopUpButton()
     private let gifFps = NSPopUpButton()
     private let language = NSPopUpButton()
@@ -250,6 +251,8 @@ final class SettingsWindow: NSWindow {
         L.languages.forEach { language.addItem(withTitle: $0.name) }
         language.target = self
         language.action = #selector(languageChanged)
+        minimalBox.target = self
+        minimalBox.action = #selector(minimalChanged)
         folder.textColor = Theme.muted
         folder.lineBreakMode = .byTruncatingMiddle
         folder.font = Theme.ui(12)
@@ -297,11 +300,13 @@ final class SettingsWindow: NSWindow {
         stylePreview.translatesAutoresizingMaskIntoConstraints = false
         stylePreview.widthAnchor.constraint(equalToConstant: 300).isActive = true
         stylePreview.heightAnchor.constraint(equalToConstant: 190).isActive = true
-        let studioButton = NSButton(title: "✨ " + L.t("Open the Style studio"), target: self, action: #selector(openStyleStudio))
+        let studioButton = NSButton(title: (Theme.minimal ? "" : "✨ ") + L.t("Open the Style studio"), target: self, action: #selector(openStyleStudio))
         studioButton.bezelStyle = .rounded
         studioButton.keyEquivalent = ""
 
-        let title = NSTextField(labelWithAttributedString: Theme.wordmark(28))
+        let title = Theme.minimal
+            ? NSTextField(labelWithAttributedString: NSAttributedString(string: L.t("MISSION CONTROL"), attributes: [.font: Theme.display(26), .foregroundColor: Theme.text]))
+            : NSTextField(labelWithAttributedString: Theme.wordmark(28))
         func row(_ label: String, _ v: NSView) -> NSView {
             let l = NSTextField(labelWithString: label)
             l.textColor = Theme.muted
@@ -359,7 +364,9 @@ final class SettingsWindow: NSWindow {
             hotkeyRows.append(r)
         }
 
-        var views: [NSView] = [title, login, takeOver, card, spotQr, comet, sound, audio, celebrations, seasonal]
+        var views: [NSView] = [title, minimalBox, hint(L.t("A clean, plain look: no space theme, animations or celebrations. Every feature stays.")),
+                               login, takeOver, card, spotQr]
+        views += app.settings.playful ? [comet, sound, audio, celebrations, seasonal] : [sound, audio]
         views += [row(L.t("Language"), language), row(L.t("Loupe corner"), loupe), row(L.t("GIF smoothness"), gifFps), themeBox]
         views += [heading(L.t("Share-ready style")),
                   hint(L.t("Rounded corners, drop shadow, border, laser or neon glow and a backdrop, ready for social posts and docs. Build your own look in the Style studio.")),
@@ -420,6 +427,7 @@ final class SettingsWindow: NSWindow {
         audio.state = s.recordSystemAudio ? .on : .off
         celebrations.state = s.celebrations ? .on : .off
         seasonal.state = s.seasonalLooks ? .on : .off
+        minimalBox.state = s.minimalMode ? .on : .off
         loupe.selectItem(at: LoupeCorner.allCases.firstIndex(of: s.loupeCorner) ?? 2)
         let fpsValues = [8, 10, 12, 15, 20, 25]
         gifFps.selectItem(at: fpsValues.firstIndex(of: s.gifFramesPerSecond) ?? 3)
@@ -543,6 +551,14 @@ final class SettingsWindow: NSWindow {
     }
 
     /// Applies right away: the panel, cards and this window are rebuilt in the new language.
+    /// Applies right away: the panel, cards and this window are rebuilt in the new look.
+    @objc private func minimalChanged() {
+        let on = minimalBox.state == .on
+        guard on != app.settings.minimalMode else { return }
+        app.update { $0.minimalMode = on }
+        DispatchQueue.main.async { [app] in app.minimalChanged() }
+    }
+
     @objc private func languageChanged() {
         let i = language.indexOfSelectedItem
         let code = i <= 0 ? "" : L.languages[i - 1].code

@@ -144,7 +144,7 @@ public sealed class EditCard : Window
             Background = SpaceTheme.NavyBrush, CornerRadius = new CornerRadius(8), Padding = new Thickness(9, 6, 11, 6),
             Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand,
             ToolTip = L.T("Style this capture: rounded corners, shadow, backdrop"),
-            Child = new TextBlock { Text = "✨ " + L.T("Style"), Foreground = SpaceTheme.StarWhiteBrush, FontWeight = FontWeights.SemiBold, FontSize = 13 },
+            Child = new TextBlock { Text = (SpaceTheme.Minimal ? "" : "✨ ") + L.T("Style"), Foreground = SpaceTheme.StarWhiteBrush, FontWeight = FontWeights.SemiBold, FontSize = 13 },
         };
         _styleButton.MouseEnter += (_, _) => _styleButton.Background = CaptureLook.AccentBrush;
         _styleButton.MouseLeave += (_, _) => _styleButton.Background = SpaceTheme.NavyBrush;

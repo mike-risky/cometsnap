@@ -28,15 +28,15 @@ public sealed class TrimTimeline : Control
         EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
         GradientStops = { new GradientStop(Color.FromRgb(0x3D, 0x6B, 0xFF), 0), new GradientStop(Color.FromRgb(0x2B, 0x52, 0xE0), 1) },
     }.ToImmutable();
-    private static readonly IBrush TrimmedBrush = SpaceTheme.WithAlpha(SpaceTheme.Void, 0xC8);
+    private static IBrush TrimmedBrush => SpaceTheme.WithAlpha(SpaceTheme.Void, 0xC8);
     private static readonly IBrush CutBrush = SpaceTheme.WithAlpha(SpaceTheme.RecordRed, 0xB0);
-    private static readonly IBrush CutHoverBrush = SpaceTheme.WithAlpha(SpaceTheme.FlameOrange, 0xB0);
-    private static readonly IPen StripePen = new ImmutablePen(SpaceTheme.WithAlpha(Colors.Black, 0x70), 2.5);
-    private static readonly IBrush SelectionBrush = SpaceTheme.WithAlpha(SpaceTheme.Sun, 0x55);
-    private static readonly IPen SelectionPen = new ImmutablePen(SpaceTheme.SunBrush, 1.5);
-    private static readonly IPen PlayheadPen = new ImmutablePen(SpaceTheme.StarWhiteBrush, 2, lineCap: PenLineCap.Round);
-    private static readonly IPen TickPen = new ImmutablePen(SpaceTheme.WithAlpha(SpaceTheme.Dust, 0x60), 1);
-    private static readonly IPen GripPen = new ImmutablePen(SpaceTheme.WithAlpha(SpaceTheme.Void, 0xB0), 1.4, lineCap: PenLineCap.Round);
+    private static IBrush CutHoverBrush => SpaceTheme.WithAlpha(SpaceTheme.FlameOrange, 0xB0);
+    private static IPen StripePen => new ImmutablePen(SpaceTheme.WithAlpha(Colors.Black, 0x70), 2.5);
+    private static IBrush SelectionBrush => SpaceTheme.WithAlpha(SpaceTheme.Sun, 0x55);
+    private static IPen SelectionPen => new ImmutablePen(SpaceTheme.SunBrush, 1.5);
+    private static IPen PlayheadPen => new ImmutablePen(SpaceTheme.StarWhiteBrush, 2, lineCap: PenLineCap.Round);
+    private static IPen TickPen => new ImmutablePen(SpaceTheme.WithAlpha(SpaceTheme.Dust, 0x60), 1);
+    private static IPen GripPen => new ImmutablePen(SpaceTheme.WithAlpha(SpaceTheme.Void, 0xB0), 1.4, lineCap: PenLineCap.Round);
     private static readonly Typeface LabelFace = new(SpaceTheme.UiFont);
     private static readonly Typeface BoldFace = new(SpaceTheme.UiFont, FontStyle.Normal, FontWeight.SemiBold);
 

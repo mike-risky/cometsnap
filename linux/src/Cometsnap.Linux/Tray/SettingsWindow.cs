@@ -51,6 +51,13 @@ public sealed class SettingsWindow : Window
             _app.OpenSettings();
         };
         panel.Children.Add(Row(T("Language"), language));
+        panel.Children.Add(Toggle(T("Minimal mode"), s.MinimalMode, v =>
+        {
+            // Rebuilt in the new look, like a language change.
+            Close();
+            _app.SetMinimalMode(v);
+            _app.OpenSettings();
+        }, T("A clean, plain look: no space theme, animations or celebrations. Every feature stays.")));
 
         panel.Children.Add(Section(T("Capture")));
         panel.Children.Add(Toggle(T("Detect windows under the mouse"), s.WindowDetection, v => s.WindowDetection = v,
@@ -58,14 +65,17 @@ public sealed class SettingsWindow : Window
         panel.Children.Add(Toggle(T("Show the Edit card after a capture"), s.ShowEditCard, v => s.ShowEditCard = v));
         panel.Children.Add(Toggle(T("Spot QR codes in captures"), s.DetectQrCodes, v => s.DetectQrCodes = v));
         panel.Children.Add(Toggle(T("Soft click sound"), s.PlaySounds, v => s.PlaySounds = v));
-        panel.Children.Add(Toggle(T("Comet animation"), s.ShowCometAnimation, v => s.ShowCometAnimation = v,
-            T("The capture rides a comet towards the tray. Needs a compositor (most desktops have one).")));
-        panel.Children.Add(Toggle(T("Little celebrations (snap milestones)"), s.Celebrations, v => s.Celebrations = v));
-        panel.Children.Add(Toggle(T("Seasonal looks (snowy December, Halloween pumpkin)"), s.SeasonalSkins, v =>
+        if (s.Playful)
         {
-            s.SeasonalSkins = v;
-            _app.ApplySeason();
-        }));
+            panel.Children.Add(Toggle(T("Comet animation"), s.ShowCometAnimation, v => s.ShowCometAnimation = v,
+                T("The capture rides a comet towards the tray. Needs a compositor (most desktops have one).")));
+            panel.Children.Add(Toggle(T("Little celebrations (snap milestones)"), s.Celebrations, v => s.Celebrations = v));
+            panel.Children.Add(Toggle(T("Seasonal looks (snowy December, Halloween pumpkin)"), s.SeasonalSkins, v =>
+            {
+                s.SeasonalSkins = v;
+                _app.ApplySeason();
+            }));
+        }
         var corner = new ComboBox { ItemsSource = new[] { T("Bottom left"), T("Bottom right"), T("Top left"), T("Top right"), T("Follow the cursor") }, SelectedIndex = (int)s.LoupeCorner, Width = 200 };
         corner.SelectionChanged += (_, _) => { s.LoupeCorner = (LoupeCorner)Math.Max(0, corner.SelectedIndex); _app.SaveSettings(); };
         panel.Children.Add(Row(T("Magnifier corner"), corner));
@@ -412,7 +422,7 @@ public sealed class SettingsWindow : Window
         };
         frame.PointerPressed += (_, e) => { e.Handled = true; _app.OpenStyleStudio(); };
         stack.Children.Add(frame);
-        var open = Ui.ActionButton("✨ " + T("Open the Style studio"), null, T("Open the Style studio"), _app.OpenStyleStudio, primary: true);
+        var open = Ui.ActionButton((SpaceTheme.Minimal ? "" : "✨ ") + T("Open the Style studio"), null, T("Open the Style studio"), _app.OpenStyleStudio, primary: true);
         open.HorizontalAlignment = HorizontalAlignment.Left;
         stack.Children.Add(open);
         return stack;

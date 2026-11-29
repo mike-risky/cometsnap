@@ -45,6 +45,7 @@ public sealed class CometApp : Application
     private SettingsWindow? _settingsWindow;
     private CometFlight? _comet;
     private Season _season;
+    private bool _neonTray;
     private DispatcherTimer? _seasonTimer;
     private IClassicDesktopStyleApplicationLifetime? _lifetime;
 
@@ -87,6 +88,7 @@ public sealed class CometApp : Application
         Log.Info($"Cometsnap {typeof(CometApp).Assembly.GetName().Version} starting · {DesktopSession.Describe()}");
         Settings = AppSettings.Load(Paths.SettingsFile);
         Loc.Use(Settings.Language);
+        UseMinimalLook(Settings.MinimalMode);
         Theme.CaptureLook.Use(Settings.CaptureTheme);
         Log.Info($"Language: {Loc.Language}");
         if (!File.Exists(Paths.SettingsFile)) SaveSettings();
@@ -445,7 +447,7 @@ public sealed class CometApp : Application
     /// <summary>Sends the comet, carrying the capture, from the captured area towards the tray.</summary>
     public void LaunchComet(PixelRect rect, Bitmap image)
     {
-        if (!Settings.ShowCometAnimation) return;
+        if (!Settings.ShowCometAnimation || !Settings.Playful) return;
         try
         {
             var (work, scale) = WorkAreaAt(rect.CenterX, rect.CenterY);
@@ -469,7 +471,7 @@ public sealed class CometApp : Application
     {
         var happened = SnapMilestones.Record(Settings, DateTime.Now);
         SaveSettings();
-        if (!Settings.Celebrations) return;
+        if (!Settings.Celebrations || !Settings.Playful) return;
 
         var delay = TimeSpan.FromMilliseconds(900); // after the comet has landed
         if (happened.FinishedMonth is { } month)
@@ -506,6 +508,7 @@ public sealed class CometApp : Application
     /// <summary>↑ ↑ ↓ ↓ ← → ← → B A in the tray panel.</summary>
     public void MeteorShowerEasterEgg()
     {
+        if (!Settings.Playful) return;
         Log.Info("Konami code: meteor shower");
         var p = X11.PointerPosition() ?? (0, 0);
         var (work, scale) = WorkAreaAt(p.X, p.Y);
@@ -547,10 +550,11 @@ public sealed class CometApp : Application
     /// <summary>Snowy comet in December, pumpkin comet at Halloween (tray icon and panel header).</summary>
     public void ApplySeason()
     {
-        var season = Settings.SeasonalSkins ? Seasons.For(DateTime.Now) : Season.None;
-        if (season == _season) return;
+        var season = Settings.SeasonalSkins && Settings.Playful ? Seasons.For(DateTime.Now) : Season.None;
+        if (season == _season && Settings.MinimalMode == _neonTray) return;
         _season = season;
-        _tray?.SetSeason(season);
+        _neonTray = Settings.MinimalMode;
+        _tray?.SetSeason(season, _neonTray);
         Flyout.SetSeason(season);
     }
 
@@ -625,6 +629,34 @@ public sealed class CometApp : Application
         SaveSettings();
         Loc.Use(code);
         Log.Info($"Language switched to {Loc.Language}");
+        RebuildShell();
+    }
+
+    /// <summary>
+    /// Minimal mode on or off, right away: plain colors, fonts and wording, no animations or
+    /// celebrations, and the neon outline as the tray icon.
+    /// </summary>
+    public void SetMinimalMode(bool on)
+    {
+        if (Settings.MinimalMode == on) return;
+        Settings.MinimalMode = on;
+        SaveSettings();
+        UseMinimalLook(on);
+        Log.Info(on ? "Minimal mode on" : "Minimal mode off");
+        RebuildShell();
+        ApplySeason();
+    }
+
+    private static void UseMinimalLook(bool on)
+    {
+        Cometsnap.Core.Localization.L.Plain = on;
+        Theme.SpaceTheme.Minimal = on;
+        Editing.AnnotationDocument.PlainSteps = on;
+    }
+
+    /// <summary>Rebuilds the tray panel, the Copied card, the toast and the menu (after a language or look change).</summary>
+    private void RebuildShell()
+    {
         var old = Flyout;
         Flyout = new FlyoutWindow(this);
         Flyout.SetSeason(_season);

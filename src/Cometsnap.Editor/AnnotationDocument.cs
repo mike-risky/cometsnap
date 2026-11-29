@@ -27,6 +27,9 @@ public sealed class AnnotationDocument
 
     public event Action? Changed;
 
+    /// <summary>Minimal mode: steps are joined by plain thin lines (no glow, dots or little stars).</summary>
+    public static bool PlainSteps { get; set; }
+
     /// <summary>Constellation mode: numbered steps are joined, in order, by faint star lines.</summary>
     public bool ConnectSteps { get; set; }
 
@@ -190,6 +193,13 @@ public sealed class AnnotationDocument
                 StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round,
                 DashStyle = new DashStyle(new[] { 0.0, 3.2 }, 0), DashCap = PenLineCap.Round,
             };
+            if (PlainSteps)
+            {
+                var plain = new Pen(new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)), width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+                plain.Freeze();
+                dc.DrawLine(plain, start, end);
+                continue;
+            }
             glow.Freeze();
             line.Freeze();
             dc.DrawLine(glow, start, end);

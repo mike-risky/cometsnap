@@ -117,6 +117,9 @@ see [`macos/`](macos/README.md) and [`linux/`](linux/) for their details.
   "You captured N snaps" card, a snowy comet in December and a pumpkin comet at Halloween (*Options* to turn off),
   **Constellation** mode in the editor that joins numbered steps with faint star lines, and a secret in the tray
   panel for anyone who knows ↑ ↑ ↓ ↓ ← → ← → B A
+- **Minimal mode** (Settings or the tray menu): rather not have the space theme? Cometsnap turns clean and neutral,
+  with graphite colors, the system font, plain words and no animations or celebrations. The tray icon becomes a small
+  neon outline of the comet. Every feature stays the same, on Windows, macOS and Linux
 - Fullscreen, active window and delayed captures (3, 5 or 10 s), multi-monitor and mixed DPI
 - **Screen recording**: MP4 with PC sound and microphone, or an animated GIF, of any area or the whole screen
 - **Scrolling capture**: start any capture, drag over the part that scrolls (or press on a window) and, **while still

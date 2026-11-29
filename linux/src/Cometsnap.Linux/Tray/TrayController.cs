@@ -131,9 +131,11 @@ public sealed class TrayController : IDisposable
     }
 
     /// <summary>Snowy comet in December, pumpkin comet at Halloween; the everyday comet otherwise.</summary>
-    public void SetSeason(Season season)
+    public void SetSeason(Season season, bool minimal = false)
     {
-        _normal = SeasonalArt.CreateIcon(season) is { } art ? new WindowIcon(art) : _everyday;
+        // Minimal mode: the comet as a small neon outline.
+        _normal = minimal ? new WindowIcon(NeonComet.Bitmap(64))
+            : SeasonalArt.CreateIcon(season) is { } art ? new WindowIcon(art) : _everyday;
         if (!_isRecording) _icon.Icon = _normal;
     }
 

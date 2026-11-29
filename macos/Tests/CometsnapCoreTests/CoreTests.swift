@@ -245,6 +245,19 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(L.t("COPIED!"), "कॉपी हो गया!")
     }
 
+    func testMinimalModeUsesPlainWords() {
+        L.use("fr")
+        L.plain = true
+        defer { L.plain = false; L.use("en") }
+        XCTAssertEqual(L.t("Constellation"), "Relier les étapes")
+        XCTAssertEqual(L.t("COPIED!"), "COPIÉ !")
+        XCTAssertFalse(L.t("Let's go ☄️").contains("☄"))
+        for (k, values) in PlainStrings.all {
+            XCTAssertEqual(values.count, L.languages.count, k)
+            for v in values { for p in ["{0}", "{1}"] where k.contains(p) { XCTAssertTrue(v.contains(p), k) } }
+        }
+    }
+
     func testEveryLanguageHasEveryText() {
         XCTAssertEqual(L.languages.count, 8)
         let fr = Set(Strings.french.keys)

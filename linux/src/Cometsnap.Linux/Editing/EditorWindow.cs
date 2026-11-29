@@ -746,7 +746,7 @@ public sealed class EditorWindow : Window
 /// <summary>The drawing surface: the capture and its shapes, scaled by the zoom.</summary>
 internal sealed class EditorSurface : Control
 {
-    private static readonly IPen SelectionPen = new ImmutablePen(SpaceTheme.CometBlueBrush, 1.5, new ImmutableDashStyle(new double[] { 4, 3 }, 0));
+    private static IPen SelectionPen => new ImmutablePen(SpaceTheme.CometBlueBrush, 1.5, new ImmutableDashStyle(new double[] { 4, 3 }, 0));
     private readonly EditorWindow _editor;
 
     public EditorSurface(EditorWindow editor)

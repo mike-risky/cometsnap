@@ -30,7 +30,7 @@ public sealed class FlyoutWindow : Window
     private const double TileHeight = 104;
 
     private readonly CometApp _app;
-    private readonly SpaceHeader _sky;
+    private readonly SpaceHeader? _sky;
     private readonly WrapPanel _grid;
     private readonly TextBox _search;
     private readonly TextBlock _empty;
@@ -68,7 +68,10 @@ public sealed class FlyoutWindow : Window
         Foreground = SpaceTheme.StarWhiteBrush;
         Icon = new WindowIcon(SpaceTheme.Logo);
 
-        _sky = new SpaceHeader(PanelWidth - 2, 66) { Margin = new Thickness(0, 0, 0, 6) };
+        // Minimal mode has no night-sky header: a tiny neon comet sits in the footer instead.
+        var minimal = app.Settings.MinimalMode;
+        _sky = minimal ? null : new SpaceHeader(PanelWidth - 2, 66) { Margin = new Thickness(0, 0, 0, 6) };
+        Control header = _sky is null ? new Border { Height = 12 } : _sky;
 
         // ---- big capture buttons
         var buttons = new UniformGrid { Columns = 4, Margin = new Thickness(12, 0, 12, 10) };
@@ -138,7 +141,7 @@ public sealed class FlyoutWindow : Window
         scroll.PointerCaptureLost += (_, _) => EndBand(clickOnly: false);
         _empty = new TextBlock
         {
-            Text = T("No captures yet.") + "\n" + T("Press Print Screen and grab something!") + " ☄️",
+            Text = T("No captures yet.") + "\n" + T("Press Print Screen and grab something!") + (minimal ? "" : " ☄️"),
             Foreground = SpaceTheme.DustBrush, TextAlignment = TextAlignment.Center, FontSize = 14,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
@@ -157,6 +160,7 @@ public sealed class FlyoutWindow : Window
         DockPanel.SetDock(_status, Dock.Left);
         footer.Children.Add(openFolder);
         footer.Children.Add(settings);
+        if (minimal) footer.Children.Add(BrandMark());
         footer.Children.Add(_status);
 
         // ---- shown instead of the count while several captures are picked
@@ -172,13 +176,13 @@ public sealed class FlyoutWindow : Window
 
         var root = new DockPanel();
         var footerLine = new Border { Height = 1, Background = SpaceTheme.NavyLightBrush };
-        DockPanel.SetDock(_sky, Dock.Top);
+        DockPanel.SetDock(header, Dock.Top);
         DockPanel.SetDock(buttons, Dock.Top);
         DockPanel.SetDock(_search, Dock.Top);
         DockPanel.SetDock(recentTitle, Dock.Top);
         DockPanel.SetDock(footer, Dock.Bottom);
         DockPanel.SetDock(footerLine, Dock.Bottom);
-        root.Children.Add(_sky);
+        root.Children.Add(header);
         root.Children.Add(buttons);
         root.Children.Add(_search);
         root.Children.Add(recentTitle);
@@ -204,6 +208,7 @@ public sealed class FlyoutWindow : Window
         // ↑ ↑ ↓ ↓ ← → ← → B A: a meteor shower. Watched, never swallowed, so typing in search still works.
         AddHandler(KeyDownEvent, (_, e) =>
         {
+            if (!_app.Settings.Playful) return;
             if (!_konami.Push(e.Key.ToString())) return;
             if (_search.IsFocused && _search.Text is { } text && text.EndsWith("b", StringComparison.OrdinalIgnoreCase))
             {
@@ -255,7 +260,7 @@ public sealed class FlyoutWindow : Window
         Activate();
         if (TryGetPlatformHandle()?.Handle is { } handle) X11.ForceFocus(handle);
         Ui.Entrance(_content, lift: 6, ms: 140);
-        _sky.Start();
+        _sky?.Start();
     }
 
     public void HideFlyout()
@@ -263,13 +268,27 @@ public sealed class FlyoutWindow : Window
         if (!IsVisible) return;
         _hiddenAt = DateTime.UtcNow;
         _konami.Reset();
-        _sky.Stop();
+        _sky?.Stop();
         _selection.Clear(); // the next open starts fresh
         Hide();
     }
 
     /// <summary>Applies the seasonal skin to the header (snowy or pumpkin comet).</summary>
-    public void SetSeason(Season season) => _sky.SetSeason(season);
+    public void SetSeason(Season season) => _sky?.SetSeason(season);
+
+    /// <summary>Minimal mode: a very small neon outline of the comet and "cometsnap", written small.</summary>
+    private static Control BrandMark()
+    {
+        var mark = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0), IsHitTestVisible = false };
+        mark.Children.Add(new Image { Source = NeonComet.Bitmap(52), Width = 13, Height = 13, VerticalAlignment = VerticalAlignment.Center });
+        mark.Children.Add(new TextBlock
+        {
+            Text = "cometsnap", FontSize = 11, Foreground = SpaceTheme.DustBrush, Margin = new Thickness(5, 0, 0, 1),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        DockPanel.SetDock(mark, Dock.Right);
+        return mark;
+    }
 
     private void HideThen(Action action)
     {

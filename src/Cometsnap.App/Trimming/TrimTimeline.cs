@@ -24,16 +24,16 @@ public sealed class TrimTimeline : FrameworkElement
 
     private enum Drag { None, Start, End, Playhead, Select }
 
-    private static readonly Brush TrackBrush = SpaceTheme.NavyBrush;
+    private static Brush TrackBrush => SpaceTheme.NavyBrush;
     private static readonly Brush KeptBrush = Frozen(new LinearGradientBrush(
         Color.FromRgb(0x2B, 0x52, 0xE0), Color.FromRgb(0x3D, 0x6B, 0xFF), 90));
-    private static readonly Brush TrimmedBrush = SpaceTheme.WithAlpha(SpaceTheme.Void, 0xC8);
-    private static readonly Brush CutBrush = Frozen(Hatch(SpaceTheme.RecordRed));
-    private static readonly Brush CutHoverBrush = Frozen(Hatch(SpaceTheme.FlameOrange));
-    private static readonly Brush SelectionBrush = SpaceTheme.WithAlpha(SpaceTheme.Sun, 0x55);
-    private static readonly Pen SelectionPen = FrozenPen(SpaceTheme.SunBrush, 1.5);
-    private static readonly Pen PlayheadPen = FrozenPen(SpaceTheme.StarWhiteBrush, 2);
-    private static readonly Pen TickPen = FrozenPen(SpaceTheme.WithAlpha(SpaceTheme.Dust, 0x60), 1);
+    private static Brush TrimmedBrush => SpaceTheme.WithAlpha(SpaceTheme.Void, 0xC8);
+    private static Brush CutBrush => Frozen(Hatch(SpaceTheme.RecordRed));
+    private static Brush CutHoverBrush => Frozen(Hatch(SpaceTheme.FlameOrange));
+    private static Brush SelectionBrush => SpaceTheme.WithAlpha(SpaceTheme.Sun, 0x55);
+    private static Pen SelectionPen => FrozenPen(SpaceTheme.SunBrush, 1.5);
+    private static Pen PlayheadPen => FrozenPen(SpaceTheme.StarWhiteBrush, 2);
+    private static Pen TickPen => FrozenPen(SpaceTheme.WithAlpha(SpaceTheme.Dust, 0x60), 1);
     private static readonly Typeface LabelFace = new(SpaceTheme.UiFont, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
     private static readonly Typeface BoldFace = new(SpaceTheme.UiFont, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
