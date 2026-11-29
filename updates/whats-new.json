@@ -1,6 +1,31 @@
 {
   "//": "Short lines for the in-app 'Cometsnap X is here' card, in all 8 languages, newest first. 'latest' is what the next release adds: rename it to the version number (e.g. \"1.4.0\") when you tag the release, together with CHANGELOG.md, and start a new empty 'latest'. At most 2 or 3 short lines per version.",
-  "latest": {},
+  "latest": {
+    "en": [
+      "Minimal mode: a clean, neutral look without the space theme, switched on in Settings."
+    ],
+    "fr": [
+      "Mode minimal : une apparence sobre et neutre, sans thème spatial, à activer dans les Réglages."
+    ],
+    "de": [
+      "Minimalmodus: ein schlichter, neutraler Look ohne Weltraum-Thema, einschaltbar in den Einstellungen."
+    ],
+    "it": [
+      "Modalità minimal: un aspetto pulito e neutro, senza tema spaziale, da attivare nelle Impostazioni."
+    ],
+    "es": [
+      "Modo minimalista: un aspecto limpio y neutro, sin tema espacial, que se activa en Ajustes."
+    ],
+    "pt": [
+      "Modo minimalista: um visual limpo e neutro, sem tema espacial, que você liga nas Configurações."
+    ],
+    "zh": [
+      "极简模式：简洁、中性的外观，没有太空主题，可在设置中开启。"
+    ],
+    "hi": [
+      "मिनिमल मोड: स्पेस थीम के बिना साफ़, सादा रूप, सेटिंग्स में चालू करें।"
+    ]
+  },
   "1.4.0": {
     "en": [
       "Share-ready style: build your own look in the Style studio (corners, shadow, glow, backdrop).",

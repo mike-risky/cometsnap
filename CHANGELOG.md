@@ -9,6 +9,14 @@ Changes merged after the last release show up under "Latest build" first: they a
 
 ## Latest build
 
+### New
+- **Minimal mode.** Prefer a quiet tool to a space theme? Switch on Minimal mode in Settings (or in the tray menu) and
+  Cometsnap goes clean and neutral: graphite colors, the system font and plain words ("Connect steps" instead of
+  "Constellation", "Settings" instead of "Mission control"). No comet flying into the tray, no starry header, no meteor
+  showers, seasonal looks or secret codes. The tray icon and a tiny mark at the bottom of the panel become a small
+  neon outline of the comet, with "cometsnap" written small. Every feature stays exactly the same, on Windows, macOS
+  and Linux. It's off by default and switches back any time.
+
 ### Better
 - **Credits for the open source parts.** Every download now carries THIRD-PARTY-NOTICES.txt, which names each
   open source library and font Cometsnap is built with, with its full license. You'll find it next to Cometsnap.exe
