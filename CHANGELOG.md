@@ -7,7 +7,7 @@ Downloads are on the [Releases page](https://github.com/mike-risky/cometsnap/rel
 Changes merged after the last release show up under "Latest build" first: they are already in the
 `nightly`, `macos-nightly` and `linux-nightly` builds and become part of the next numbered release.
 
-## Latest build
+## v1.6.0 — 29 November 2026
 
 ### New
 - **QR code maker.** A fifth button in the tray's top row (and "Create a QR code…" in the menu) opens a full QR code
