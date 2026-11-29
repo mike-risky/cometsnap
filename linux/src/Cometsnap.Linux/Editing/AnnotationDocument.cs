@@ -30,6 +30,9 @@ public sealed class AnnotationDocument
 
     public event Action? Changed;
 
+    /// <summary>Minimal mode: steps are joined by plain thin lines (no glow, dots or little stars).</summary>
+    public static bool PlainSteps { get; set; }
+
     /// <summary>Constellation mode: numbered steps are joined, in order, by faint star lines.</summary>
     public bool ConnectSteps { get; set; }
 
@@ -157,6 +160,11 @@ public sealed class AnnotationDocument
             var start = from + v * (a.Radius + 3);
             var end = to - v * (b.Radius + 3);
             var width = Math.Max(1.2, (a.Radius + b.Radius) / 16);
+            if (PlainSteps)
+            {
+                dc.DrawLine(new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)), width, lineCap: PenLineCap.Round), start, end);
+                continue;
+            }
             var glow = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0x38, 0xA9, 0xC8, 0xFF)), width * 4, lineCap: PenLineCap.Round);
             var line = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0xC0, 0xFF, 0xFF, 0xFF)), width,
                 new ImmutableDashStyle(new[] { 0.0, 3.2 }, 0), PenLineCap.Round);

@@ -14,6 +14,7 @@ No paywall, no branding, no forced updates. 🌐 **[cometsnap.com](https://comet
 | **Linux** | [AppImage (x86_64)](https://github.com/mike-risky/cometsnap/releases/download/linux-nightly/Cometsnap-x86_64.AppImage) · [.deb](https://github.com/mike-risky/cometsnap/releases/download/linux-nightly/cometsnap_amd64.deb) | X11 and Wayland, ARM64 builds too |
 
 > 🚀 Early days and moving fast: these are the latest builds, updated with every change.
+> See what changed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Download
 
@@ -27,7 +28,9 @@ Get the installer from the [Latest build](https://github.com/mike-risky/cometsna
 - When it finishes, Cometsnap starts and offers to replace your old screen capture tool.
 - Uninstall from *Settings > Apps*: startup entry removed, Print Screen goes back to Windows, captures kept.
 
-Prefer no install? `Cometsnap-x64.exe` / `Cometsnap-arm64.exe` are portable single files.
+Setup is small because it installs Microsoft's .NET Desktop Runtime 10 only if your PC does not already have it (one time, Windows asks for permission).
+
+Prefer no install? `Cometsnap-x64.exe` / `Cometsnap-arm64.exe` are portable single files with the runtime built in, so they are bigger.
 - Put a file named `portable.txt` next to the exe to keep settings and captures beside it (USB-friendly).
 
 Windows may show a SmartScreen warning the first time because the exe is not code-signed yet:
@@ -41,8 +44,14 @@ One universal app for Apple Silicon and Intel Macs, macOS 14 Sonoma or newer.
 - **Latest build:** `Cometsnap-macOS.dmg` from the [Latest macOS build](https://github.com/mike-risky/cometsnap/releases/tag/macos-nightly) pre-release.
   Open the dmg and drag Cometsnap into Applications.
 - The app is not signed with a paid Apple certificate yet, so macOS blocks the first launch.
-  On macOS 15 and newer: **System Settings → Privacy & Security → Open Anyway**.
-  On macOS 14: **right-click Cometsnap → Open → Open**.
+  **Easiest:** open Terminal, paste this line and press Return, then open Cometsnap normally:
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/Cometsnap.app
+  ```
+  Or the click-through way: on macOS 15 and newer, **System Settings → Privacy & Security → Open Anyway**;
+  on macOS 14, **right-click Cometsnap → Open → Open**.
+- Even quicker, one line that downloads, installs and opens it (run it again to update):
+  `curl -fsSL https://raw.githubusercontent.com/mike-risky/cometsnap/main/macos/install.sh | bash`
 - Allow **Screen & System Audio Recording** when asked, then click **Quit & Reopen**.
 - Keys: **⌘⇧2** capture (Cometsnap offers to take over **⌘⇧4** too), **⌘⇧7** video, **⌘⇧8** GIF,
   and **Print Screen / F13** on PC keyboards. Source and build notes: [`macos/`](macos/README.md).
@@ -69,6 +78,7 @@ It speaks English, Spanish, Portuguese, French, German, Italian, Simplified Chin
 offline: `sudo apt install tesseract-ocr` (plus e.g. `tesseract-ocr-fra` for other languages).
 **Scrolling capture**: in any capture, drag over the part that scrolls and, still holding the button, scroll; let go
 to finish (Ctrl+Alt+Print Screen opens the capture with this reminder). It needs an X11 session for now.
+**Scan a QR code** (Ctrl+Alt+Q, or the tray menu): drag over a QR code and what it holds is copied, with an Open link button for web links.
 Recordings open in a small trimmer (the **Trim** button on the Copied card, or double-click one in the tray panel):
 drag the yellow handles to cut the start and end, drag across the timeline and press Del to cut a part out.
 The untouched recording is kept, so every cut stays adjustable.
@@ -107,6 +117,9 @@ see [`macos/`](macos/README.md) and [`linux/`](linux/) for their details.
   "You captured N snaps" card, a snowy comet in December and a pumpkin comet at Halloween (*Options* to turn off),
   **Constellation** mode in the editor that joins numbered steps with faint star lines, and a secret in the tray
   panel for anyone who knows ↑ ↑ ↓ ↓ ← → ← → B A
+- **Minimal mode** (Settings or the tray menu): rather not have the space theme? Cometsnap turns clean and neutral,
+  with graphite colors, the system font, plain words and no animations or celebrations. The tray icon becomes a small
+  neon outline of the comet. Every feature stays the same, on Windows, macOS and Linux
 - Fullscreen, active window and delayed captures (3, 5 or 10 s), multi-monitor and mixed DPI
 - **Screen recording**: MP4 with PC sound and microphone, or an animated GIF, of any area or the whole screen
 - **Scrolling capture**: start any capture, drag over the part that scrolls (or press on a window) and, **while still
@@ -116,10 +129,18 @@ see [`macos/`](macos/README.md) and [`linux/`](linux/) for their details.
 - **Copy text (OCR)** (Ctrl+Alt+T): drag over any text on screen and the text lands on the clipboard. Also the **T**
   button on the Copied card and **Copy text** in the editor. Uses the OCR built into Windows, offline: nothing is uploaded.
   Click the card to see the text and copy just a part
+- **QR codes**: when a capture has a QR code in it, the Copied card offers **Copy QR** and, for web links, **Open link**
+  (the screenshot stays on the clipboard; turn it off in Settings). **Scan a QR code** (Ctrl+Alt+Q, or the tray menu):
+  drag over a QR code (or a barcode) and what it holds lands on the clipboard right away, read offline. A web link gets an **Open link** button on the Copied card; nothing opens on its own.
+  On macOS it is ⌘⇧1 and uses Apple's Vision; every shortcut can be changed in Settings
 - **Color picker** (Win+Shift+C, or the tray menu): the loupe opens, click any pixel and its color lands on the
   clipboard as `#RRGGBB` (Shift+click for `rgb(...)`). In any capture, **C** copies the color under the cursor too
 - **Capture colors**: pick the look of the capture screen in Settings (Comet blue, Sun yellow, Terracotta, Flame
   orange or Stardust). Crosshair, frames, loupe, size tag, scrolling frame and Copied card follow, with a live preview
+- **Updates come to you**: once a day Cometsnap asks GitHub Releases whether a new version is out. A small card
+  says what it brings (in your language) with **Update now**, **Later** and **Skip this version**; Update now downloads
+  the small installer, checks it and restarts Cometsnap. Nothing installs without your click, and *Settings › Updates*
+  turns the check off. The portable exe gets a download link; macOS and Linux have the same card
 
 ## Keys
 
@@ -132,6 +153,7 @@ see [`macos/`](macos/README.md) and [`linux/`](linux/) for their details.
 | Anywhere | **Ctrl+Shift+Print Screen** | Record a region / window to an animated GIF |
 | Anywhere | **Ctrl+Alt+Print Screen** | Scrolling capture (hold the button and scroll, let go to finish) |
 | Anywhere | **Ctrl+Alt+T** | Copy the text in an area (OCR) |
+| Anywhere | **Ctrl+Alt+Q** | Scan a QR code or barcode in an area (copies what it holds) |
 | Anywhere | **Win+Shift+C** | Color picker: click a pixel to copy its `#RRGGBB` |
 | Overlay | click | Capture the highlighted window |
 | Overlay | drag | Capture a free region (hold **Alt** to disable edge snapping, hold **Space** to move it) |
@@ -169,20 +191,21 @@ and **Ctrl+E** opens the selection in the editor.
 1. ✅ **Snappy core**: tray, hotkeys, capture overlay, loupe, quick annotations
 2. ✅ **Full editor**: all tools, re-editable captures (docs mode with PDF/DOCX/Markdown export comes later)
 3. ✅ **Video**: MP4/GIF recording with sound, trim and cut
-4. ✅ **Everywhere**: Windows, macOS and Linux apps, in English, French, German and Italian
-5. **Smart tools**: OCR, QR reader, scrolling capture
+4. ✅ **Everywhere**: Windows, macOS and Linux apps, in 8 languages
+5. **Smart tools**: ✅ OCR, ✅ scrolling capture, ✅ color picker, QR reader next
 6. **Share**: Imgur, SFTP, S3, OneDrive, Google Drive
 
 ## Building
 
-Windows: requires the [.NET 8 SDK](https://dotnet.microsoft.com/download) on Windows.
+Windows: requires the [.NET 10 SDK](https://dotnet.microsoft.com/download) on Windows.
 macOS and Linux: see [`macos/README.md`](macos/README.md) and [`linux/`](linux/).
 
 ```powershell
 dotnet build Cometsnap.sln
 dotnet test Cometsnap.sln
 dotnet publish src/Cometsnap.App -c Release -r win-x64 -o out/x64   # portable out/x64/Cometsnap.exe
-# Setup (Inno Setup 6.3+): ISCC /DArch=x64 installer\Cometsnap.iss   -> out/Cometsnap-Setup-x64.exe
+dotnet publish src/Cometsnap.App -c Release -r win-x64 -p:CometsnapFlavor=Installed -o out/x64/installed   # small exe for Setup
+# Setup (Inno Setup 6.3+): ISCC /DArch=x64 /DSourceExe=..\out\x64\installed\Cometsnap.exe installer\Cometsnap.iss   -> out/Cometsnap-Setup-x64.exe
 ```
 
 Every push builds `Cometsnap.exe` for x64 and ARM64 with GitHub Actions.
@@ -227,3 +250,6 @@ by the user or the person installing or operating it. See [PRIVACY.md](PRIVACY.m
 ## License
 
 [MIT](LICENSE) © Michael Solioz
+
+Cometsnap is built with open source libraries and fonts that keep their own licenses. They are all credited,
+with their full license texts, in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which also ships with every download.

@@ -17,6 +17,7 @@ using Cometsnap.Core.Fun;
 using Cometsnap.Core.Native;
 using Cometsnap.Core.Settings;
 using Cometsnap.Core.Storage;
+using Cometsnap.Core.Styling;
 using Cometsnap.Core.Takeover;
 using Cometsnap.Editor;
 using Cometsnap.Video;
@@ -40,6 +41,7 @@ public sealed class CometApp : Application
     private PrintScreenHook? _printScreen;
     private EditCard? _card;
     private Season _season;
+    private bool _neonTray;
     private DispatcherTimer? _seasonTimer;
     private SettingsWindow? _settingsWindow;
     private readonly HashSet<string> _failedHotkeys = new(StringComparer.OrdinalIgnoreCase);
@@ -60,6 +62,29 @@ public sealed class CometApp : Application
     public string CapturesFolder =>
         string.IsNullOrWhiteSpace(Settings.CapturesFolder) ? Paths.DefaultCapturesDirectory : Settings.CapturesFolder;
 
+    /// <summary>Folder picked in the last "Ask where to save" dialog (this session only).</summary>
+    public string? LastSaveFolder { get; set; }
+
+    /// <summary>The {counter} value the next saved capture will get.</summary>
+    public int PeekNameCounter() => Math.Max(0, Settings.NameCounter) + 1;
+
+    /// <summary>Uses up a {counter} value (only when the name pattern has one) and returns it.</summary>
+    public int TakeNameCounter()
+    {
+        var next = PeekNameCounter();
+        if (FileNamePattern.UsesCounter(Settings.FileNamePattern))
+        {
+            Settings.NameCounter = next;
+            TrySaveSettings();
+        }
+        return next;
+    }
+
+    /// <summary>A free path for a new capture, under the user's name pattern and format.</summary>
+    public string NextCapturePath(DateTime when) =>
+        SnapNaming.NextFreePath(CapturesFolder, when, Settings.FileNamePattern,
+            SnapNaming.ExtensionFor(Settings.ImageFormat), TakeNameCounter());
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -72,9 +97,13 @@ public sealed class CometApp : Application
         Log.Info($"Cometsnap {Version} starting (portable: {Paths.IsPortable})");
 
         DispatcherUnhandledException += OnUnhandledException;
+        // Windows 11 slows idle background apps down; the first capture after a quiet spell
+        // must open as fast as the rest, so opt out (no cost while Cometsnap is idle).
+        Win32.DisableExecutionSpeedThrottling();
 
         Settings = AppSettings.Load(Paths.SettingsFile);
         L.Use(Settings.Language);
+        UseMinimalLook(Settings.MinimalMode);
         Theme.CaptureLook.Use(Settings.CaptureTheme);
         Log.Info($"Language: {L.Language}");
         TrySaveSettings(); // writes defaults on first run and keeps upgrades of older files
@@ -106,6 +135,8 @@ public sealed class CometApp : Application
         _seasonTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
         _seasonTimer.Tick += (_, _) => ApplySeason();
         _seasonTimer.Start();
+        Updates = new Cometsnap.App.Updates.UpdateService(this);
+        Updates.Start();
         if (!Settings.SnapCountSeeded) SeedSnapCount();
         _tray.ContextMenuRequested += (_, _) => ShowTrayMenu();
         _tray.Activated += () =>
@@ -132,6 +163,10 @@ public sealed class CometApp : Application
         var afterInstall = e.Args.Any(a => a.Equals("--after-install", StringComparison.OrdinalIgnoreCase));
         if (afterInstall || !Settings.ReplaceOfferAnswered)
             Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OfferReplace(printScreenOk, afterInstall));
+        // Started by Setup after an in-app update: say it worked.
+        if (e.Args.Any(a => a.Equals("--updated", StringComparison.OrdinalIgnoreCase)))
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+                Notify(L.F("Cometsnap {0} is installed", Version), L.T("It lives here in the tray. Press Print Screen to capture.")));
     }
 
     /// <summary>
@@ -225,6 +260,7 @@ public sealed class CometApp : Application
         Register(Settings.RecordGifHotkey, () => Recorder.ToggleRegion(RecordingFormat.Gif));
         Register(Settings.ScrollingHotkey, Scrolling.Start);
         Register(Settings.TextHotkey, Capture.StartTextCapture);
+        Register(Settings.QrHotkey, Capture.StartQrCapture);
         Register(Settings.ColorHotkey, Capture.StartColorPicker);
 
         RegionHotkeyText = main ? Settings.CaptureHotkey : fallback ? Settings.CaptureHotkeyFallback : null;
@@ -279,6 +315,22 @@ public sealed class CometApp : Application
         _settingsWindow.Activate();
     }
 
+    private StyleStudioWindow? _styleStudio;
+
+    /// <summary>The Style studio (one at a time): builds the share-ready look with a live preview.</summary>
+    public void OpenStyleStudio()
+    {
+        if (_styleStudio is null)
+        {
+            _styleStudio = new StyleStudioWindow(this);
+            _styleStudio.StyleChanged += () => _settingsWindow?.RefreshStylePreview();
+            _styleStudio.Closed += (_, _) => _styleStudio = null;
+            _styleStudio.Show();
+        }
+        if (_styleStudio.WindowState == WindowState.Minimized) _styleStudio.WindowState = WindowState.Normal;
+        _styleStudio.Activate();
+    }
+
     /// <summary>Moves new captures to another folder ("" = the default) and reloads the recent list.</summary>
     public void SetCapturesFolder(string folder)
     {
@@ -296,7 +348,7 @@ public sealed class CometApp : Application
     private void OfferReplace(bool printScreenRegistered, bool justInstalled = false)
     {
         var report = CaptureTools.Detect(printScreenRegistered);
-        var window = new ReplaceWindow(report, Settings.StartWithWindows, justInstalled ? L.F("Cometsnap {0} is installed", Version) : null);
+        var window = new ReplaceWindow(report, Settings, justInstalled ? L.F("Cometsnap {0} is installed", Version) : null);
         window.ShowDialog();
 
         Settings.ReplaceOfferAnswered = true;
@@ -362,10 +414,51 @@ public sealed class CometApp : Application
     private void OnCaptureTaken(System.Windows.Media.Imaging.BitmapSource image, Cometsnap.Core.Geometry.PixelRect from)
     {
         if (Settings.PlaySounds) _sounds?.Snap();
-        if (Settings.ShowEditCard) _card?.ShowFor(image, Settings.CopyToClipboardOnCapture);
+        if (Settings.ShowEditCard)
+        {
+            // ✨ has nothing to add when both the copy and the file are styled already.
+            var canStyle = Settings.StylePerShot && !(Settings.StyleOnCopy && Settings.StyleOnExport);
+            _card?.ShowFor(image, Settings.CopyToClipboardOnCapture, Capture.LastRawCapture, canStyle);
+            if (Settings.DetectQrCodes) _ = SpotQrAsync(image, Capture.LastRawCapture ?? image);
+        }
         LaunchComet(new Point(from.CenterX, from.CenterY), image);
         // Counting (and any celebration) waits until the capture is fully done.
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, CountSnap);
+    }
+
+    // ------------------------------------------------------------------ share-ready style
+
+    /// <summary>
+    /// The ✨ Style button of the Copied card: styles this one capture, puts it on the clipboard
+    /// and saves it beside the original ("name-styled.png"), which stays untouched.
+    /// </summary>
+    public async Task StyleOneShotAsync(string? path, System.Windows.Media.Imaging.BitmapSource raw)
+    {
+        try
+        {
+            var settings = Settings;
+            var styled = await Task.Run(() => SnapStyler.Apply(raw, settings));
+            var copied = ClipboardService.SetImage(styled);
+            string? styledPath = null;
+            if (path is not null)
+            {
+                if (settings.StyleOnExport) styledPath = path; // the saved file is styled already
+                else
+                {
+                    styledPath = StyledFiles.StyledPath(path);
+                    var target = styledPath;
+                    await Task.Run(() => CaptureStore.SaveImage(styled, target));
+                    Capture.AnnounceSaved(target, styled);
+                }
+            }
+            _card?.ShowStyled(raw, styled, styledPath, copied);
+            if (!Settings.ShowEditCard) Notify(L.T("Styled capture copied"), styledPath is null ? "" : Path.GetFileName(styledPath));
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Styling one capture failed", ex);
+            Notify(L.T("Could not style the capture"), ex.Message);
+        }
     }
 
     // ------------------------------------------------------------------ copy text (OCR)
@@ -413,6 +506,81 @@ public sealed class CometApp : Application
         }
     }
 
+    // ------------------------------------------------------------------ scan a QR code
+
+    /// <summary>
+    /// Looks for a QR code (or barcode) in the selected area, offline, and copies what it holds.
+    /// A web link is shown with an "Open link" button but never opened on its own.
+    /// </summary>
+    public async Task ScanCodeAsync(System.Windows.Media.Imaging.BitmapSource image, Cometsnap.Core.Geometry.PixelRect? from)
+    {
+        if (_reading) return;
+        _reading = true;
+        try
+        {
+            var sw = Stopwatch.StartNew();
+            if (Settings.ShowEditCard) _card?.ShowScanning(image);
+            var bgra = new System.Windows.Media.Imaging.FormatConvertedBitmap(image, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            int w = bgra.PixelWidth, h = bgra.PixelHeight, stride = w * 4;
+            var pixels = new byte[stride * h];
+            bgra.CopyPixels(pixels, stride, 0);
+            var codes = await Task.Run(() => Cometsnap.Core.Scanning.CodeScanner.Scan(pixels, w, h, stride));
+            Log.Info($"QR scan: {codes.Count} code(s) in {sw.ElapsedMilliseconds} ms");
+            var first = codes.FirstOrDefault();
+            string? text = codes.Count == 0 ? null : string.Join("\n", codes.Select(c => c.Text));
+            if (text is not null && !ClipboardService.SetText(text)) Log.Error("Could not copy the code to the clipboard");
+            var link = Cometsnap.Core.Scanning.CodeScanner.LinkOf(first?.Text);
+            if (Settings.ShowEditCard && _card is not null) _card.ShowCode(image, text, first?.Format, link);
+            else if (text is not null) Notify(L.T("QR code copied"), Preview(text));
+            else Notify(L.T("No QR code found"), L.T("Select just the code, a bit bigger"));
+            if (text is not null && from is { } rect) LaunchComet(new Point(rect.CenterX, rect.CenterY));
+        }
+        catch (Exception ex)
+        {
+            Log.Error("QR scan failed", ex);
+            _card?.Hide();
+            Notify(L.T("Could not scan the code"), ex.Message);
+        }
+        finally
+        {
+            _reading = false;
+        }
+    }
+
+    /// <summary>
+    /// After a normal capture (already copied and saved): looks for a QR code in the background.
+    /// When there is one, the Copied card offers its content; the screenshot stays on the clipboard.
+    /// </summary>
+    private async Task SpotQrAsync(System.Windows.Media.Imaging.BitmapSource shown, System.Windows.Media.Imaging.BitmapSource raw)
+    {
+        try
+        {
+            // Let the card, the comet and the save go first: capture stays instant.
+            await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var sw = Stopwatch.StartNew();
+            var bgra = new System.Windows.Media.Imaging.FormatConvertedBitmap(raw, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            int w = bgra.PixelWidth, h = bgra.PixelHeight, stride = w * 4;
+            var pixels = new byte[stride * h];
+            bgra.CopyPixels(pixels, stride, 0);
+            var code = await Task.Run(() => Cometsnap.Core.Scanning.CodeScanner.FindQr(pixels, w, h, stride));
+            if (code is null) return;
+            Log.Info($"QR spotted in a capture in {sw.ElapsedMilliseconds} ms");
+            _card?.OfferCode(shown, code.Text, Cometsnap.Core.Scanning.CodeScanner.LinkOf(code.Text));
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Looking for a QR code failed", ex);
+        }
+    }
+
+    /// <summary>Opens a scanned web link in the default browser, only after the user clicked it.</summary>
+    public void OpenLink(string link)
+    {
+        if (Cometsnap.Core.Scanning.CodeScanner.LinkOf(link) is not { } safe) return;
+        try { Process.Start(new ProcessStartInfo(safe) { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Error("Could not open the link", ex); }
+    }
+
     private static string Preview(string text)
     {
         var first = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
@@ -434,7 +602,7 @@ public sealed class CometApp : Application
     {
         var happened = SnapMilestones.Record(Settings, DateTime.Now);
         TrySaveSettings();
-        if (!Settings.Celebrations) return;
+        if (!Settings.Celebrations || !Settings.Playful) return;
 
         var delay = TimeSpan.FromMilliseconds(900); // after the comet has landed
         if (happened.FinishedMonth is { } month)
@@ -465,6 +633,7 @@ public sealed class CometApp : Application
     /// <summary>↑ ↑ ↓ ↓ ← → ← → B A in the tray panel.</summary>
     public void MeteorShowerEasterEgg()
     {
+        if (!Settings.Playful) return;
         Log.Info("Konami code: meteor shower");
         MeteorShower.Play(SystemParameters.WorkArea, 70, TimeSpan.FromSeconds(3.6), "☄ " + L.T("METEOR SHOWER") + " ☄", L.T("You found the secret. Make a wish!"), captionAtBottom: false);
     }
@@ -479,7 +648,7 @@ public sealed class CometApp : Application
             try
             {
                 if (Directory.Exists(folder))
-                    foreach (var f in Directory.EnumerateFiles(folder, "*.png", SearchOption.AllDirectories))
+                    foreach (var f in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(MediaKinds.IsImage))
                         times.Add(File.GetLastWriteTime(f));
             }
             catch (Exception ex)
@@ -501,6 +670,34 @@ public sealed class CometApp : Application
         TrySaveSettings();
         L.Use(code);
         Log.Info($"Language switched to {L.Language}");
+        RebuildShell();
+    }
+
+    /// <summary>
+    /// Minimal mode on or off, right away: plain colors, fonts and wording, no animations or
+    /// celebrations, and the neon outline as the tray icon. Open editors keep their look until closed.
+    /// </summary>
+    public void SetMinimalMode(bool on)
+    {
+        if (Settings.MinimalMode == on) return;
+        Settings.MinimalMode = on;
+        TrySaveSettings();
+        UseMinimalLook(on);
+        Log.Info(on ? "Minimal mode on" : "Minimal mode off");
+        RebuildShell();
+        ApplySeason();
+    }
+
+    private static void UseMinimalLook(bool on)
+    {
+        L.Plain = on;
+        Theme.SpaceTheme.Minimal = on;
+        AnnotationDocument.PlainSteps = on;
+    }
+
+    /// <summary>Rebuilds the tray panel, the Copied card and the menu (after a language or look change).</summary>
+    private void RebuildShell()
+    {
         if (_flyout is not null && _tray is not null)
         {
             _flyout.Close();
@@ -526,25 +723,30 @@ public sealed class CometApp : Application
         };
         card.TrimRequested += OpenTrimmer;
         card.TextRequested += image => _ = CopyTextAsync(image, null);
+        card.StyleRequested += (path, raw) => _ = StyleOneShotAsync(path, raw);
         card.ShowTextRequested += ShowRecognizedText;
+        card.OpenLinkRequested += OpenLink;
+        card.CopyCodeRequested += text => { if (!ClipboardService.SetText(text)) Log.Error("Could not copy the QR code"); };
         return card;
     }
 
     /// <summary>Snowy comet in December, pumpkin comet at Halloween (tray icon and panel header).</summary>
     public void ApplySeason()
     {
-        var season = Settings.SeasonalSkins ? Seasons.For(DateTime.Now) : Season.None;
-        if (season == _season) return;
+        var season = Settings.SeasonalSkins && Settings.Playful ? Seasons.For(DateTime.Now) : Season.None;
+        if (season == _season && Settings.MinimalMode == _neonTray) return;
         _season = season;
+        _neonTray = Settings.MinimalMode;
         var size = Math.Max(16, Win32.GetSystemMetrics(49 /* SM_CXSMICON */));
-        _tray?.SetSeasonIcon(SeasonalArt.CreateTrayIcon(season, size));
+        // Minimal mode: the comet as a small neon outline. Otherwise the logo (or its seasonal look).
+        _tray?.SetSeasonIcon(_neonTray ? NeonComet.CreateTrayIcon(size) : SeasonalArt.CreateTrayIcon(season, size));
         _flyout?.SetSeason(season);
     }
 
     /// <summary>Sends the comet from a screen point (physical pixels) into the tray, carrying the capture.</summary>
     public void LaunchComet(Point start, System.Windows.Media.Imaging.BitmapSource? image = null)
     {
-        if (!Settings.ShowCometAnimation || _comet is null || _tray is null) return;
+        if (!Settings.ShowCometAnimation || !Settings.Playful || _comet is null || _tray is null) return;
         Point end;
         if (_tray.GetIconRect() is { } icon)
         {
@@ -559,6 +761,9 @@ public sealed class CometApp : Application
         }
         _comet.Launch(start, end, image);
     }
+
+    /// <summary>The daily update check and the "Cometsnap X is here" card.</summary>
+    public Cometsnap.App.Updates.UpdateService Updates { get; private set; } = null!;
 
     public static string Version =>
         typeof(CometApp).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";

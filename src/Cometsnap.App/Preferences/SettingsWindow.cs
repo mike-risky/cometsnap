@@ -6,10 +6,12 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Cometsnap.App.Theme;
+using Cometsnap.Core.Styling;
 using Cometsnap.Core.Input;
 using Cometsnap.Core.Localization;
 using Cometsnap.Core.Native;
 using Cometsnap.Core.Settings;
+using Cometsnap.Core.Storage;
 
 namespace Cometsnap.App.Preferences;
 
@@ -49,7 +51,7 @@ public sealed class SettingsWindow : Window
         PreviewKeyDown += OnPreviewKeyDown;
         PreviewKeyUp += OnPreviewKeyUp;
         Deactivated += (_, _) => StopListening(apply: false);
-        Closed += (_, _) => StopListening(apply: false);
+        Closed += (_, _) => { StopListening(apply: false); _app.TrySaveSettings(); };
         Build();
     }
 
@@ -58,13 +60,16 @@ public sealed class SettingsWindow : Window
     {
         var offset = _scroll?.VerticalOffset ?? 0;
         Title = L.T("Cometsnap settings");
+        Background = SpaceTheme.VoidBrush; // Minimal mode switches the palette
+        Foreground = SpaceTheme.StarWhiteBrush;
 
         var stack = new StackPanel { Margin = new Thickness(28, 22, 28, 28) };
 
         // ---- header
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         var logo = new Image { Width = 44, Height = 44, Margin = new Thickness(0, 0, 14, 0) };
-        try { logo.Source = new BitmapImage(new Uri("pack://application:,,,/Assets/cometsnap-256.png")); }
+        if (S.MinimalMode) { logo.Source = NeonComet.Image(); logo.Width = logo.Height = 30; }
+        else try { logo.Source = new BitmapImage(new Uri("pack://application:,,,/Assets/cometsnap-256.png")); }
         catch { logo.Visibility = Visibility.Collapsed; }
         header.Children.Add(logo);
         var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -77,18 +82,26 @@ public sealed class SettingsWindow : Window
         Section(stack, L.T("General"));
         stack.Children.Add(Label(L.T("Language")));
         stack.Children.Add(LanguageChips());
+        stack.Children.Add(Switch(L.T("Minimal mode"), L.T("A clean, plain look: no space theme, animations or celebrations. Every feature stays."), S.MinimalMode, v =>
+        {
+            _app.SetMinimalMode(v);
+            Dispatcher.BeginInvoke(() => Build()); // after this click: the whole window in the new look
+        }));
         stack.Children.Add(Switch(L.T("Start with Windows"), L.T("So Print Screen always works, right after you log in."), S.StartWithWindows, v =>
         {
             S.StartWithWindows = v;
             _app.ApplyStartWithWindows(userAsked: true);
         }));
         stack.Children.Add(Switch(L.T("Sound on capture"), L.T("A soft click when a capture lands."), S.PlaySounds, v => S.PlaySounds = v));
-        stack.Children.Add(Switch(L.T("Little celebrations (snap milestones)"), L.T("A tiny meteor shower on round numbers, and a monthly recap."), S.Celebrations, v => S.Celebrations = v));
-        stack.Children.Add(Switch(L.T("Seasonal looks (snowy December, Halloween pumpkin)"), L.T("The comet dresses up for the season."), S.SeasonalSkins, v =>
+        if (S.Playful)
         {
-            S.SeasonalSkins = v;
-            _app.ApplySeason();
-        }));
+            stack.Children.Add(Switch(L.T("Little celebrations (snap milestones)"), L.T("A tiny meteor shower on round numbers, and a monthly recap."), S.Celebrations, v => S.Celebrations = v));
+            stack.Children.Add(Switch(L.T("Seasonal looks (snowy December, Halloween pumpkin)"), L.T("The comet dresses up for the season."), S.SeasonalSkins, v =>
+            {
+                S.SeasonalSkins = v;
+                _app.ApplySeason();
+            }));
+        }
 
         // ---- capturing
         Section(stack, L.T("Capturing"));
@@ -100,15 +113,41 @@ public sealed class SettingsWindow : Window
         });
         stack.Children.Add(ThemePicker());
         stack.Children.Add(Switch(L.T("Instant capture (no toolbar)"), L.T("The capture is taken the moment you release the mouse."), S.InstantCapture, v => S.InstantCapture = v));
-        stack.Children.Add(Switch(L.T("Copy to the clipboard"), L.T("Ready to paste anywhere right after the capture."), S.CopyToClipboardOnCapture, v => S.CopyToClipboardOnCapture = v));
-        stack.Children.Add(Switch(L.T("Save every capture"), L.T("Each capture is also saved as a PNG in your captures folder."), S.AutoSave, v => S.AutoSave = v));
         stack.Children.Add(Switch(L.T("Show the Edit card after a capture"), L.T("A small card in the corner to edit or drag the capture."), S.ShowEditCard, v => S.ShowEditCard = v));
-        stack.Children.Add(Switch(L.T("Comet animation"), L.T("The comet flies your capture into the tray."), S.ShowCometAnimation, v => S.ShowCometAnimation = v));
+        stack.Children.Add(Switch(L.T("Spot QR codes in captures"), L.T("The Copied card offers to copy a QR code's content or open its link. The screenshot stays on the clipboard."), S.DetectQrCodes, v => S.DetectQrCodes = v));
+        if (S.Playful)
+            stack.Children.Add(Switch(L.T("Comet animation"), L.T("The comet flies your capture into the tray."), S.ShowCometAnimation, v => S.ShowCometAnimation = v));
         stack.Children.Add(Switch(L.T("Detect windows under the mouse"), L.T("Click a window to capture just that window."), S.WindowDetection, v => S.WindowDetection = v));
 
-        // ---- captures folder
-        Section(stack, L.T("Captures folder"));
+        // ---- share-ready style
+        Section(stack, L.T("Share-ready style"));
+        stack.Children.Add(new TextBlock
+        {
+            Text = L.T("Rounded corners, drop shadow, border, laser or neon glow and a backdrop, ready for social posts and docs. Build your own look in the Style studio."),
+            Foreground = SpaceTheme.DustBrush, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 10),
+        });
+        stack.Children.Add(StylePicker());
+        stack.Children.Add(Switch(L.T("Style on copy"), L.T("The clipboard gets the styled capture. Off: the raw capture."), S.StyleOnCopy, v => S.StyleOnCopy = v));
+        stack.Children.Add(Switch(L.T("Style on export"), L.T("Saved files (and what you drag out of the tray) are styled. Off: the raw capture."), S.StyleOnExport, v => S.StyleOnExport = v));
+        stack.Children.Add(Switch(L.T("Style per shot"), L.T("A ✨ Style button on the Copied card styles just that capture."), S.StylePerShot, v => S.StylePerShot = v));
+
+        // ---- where captures go
+        Section(stack, L.T("Where captures go"));
+        stack.Children.Add(Switch(L.T("Copy to the clipboard"), L.T("Ready to paste anywhere right after the capture."), S.CopyToClipboardOnCapture, v => S.CopyToClipboardOnCapture = v));
+        stack.Children.Add(Switch(L.T("Save every capture"), L.T("Each capture is also saved in your captures folder."), S.AutoSave, v => S.AutoSave = v));
+        stack.Children.Add(Switch(L.T("Ask where to save each time"), L.T("A Save dialog after each capture. The clipboard copy happens first."), S.AskWhereToSave, v => S.AskWhereToSave = v));
+        stack.Children.Add(Switch(L.T("Open in the editor right away"), L.T("Every capture opens in the editor, ready for arrows and text."), S.OpenEditorAfterCapture, v => S.OpenEditorAfterCapture = v));
+        stack.Children.Add(Label(L.T("Captures folder")));
         stack.Children.Add(FolderRow());
+        stack.Children.Add(Label(L.T("File name")));
+        stack.Children.Add(NameRow());
+        stack.Children.Add(Label(L.T("File format")));
+        stack.Children.Add(new TextBlock
+        {
+            Text = L.T("PNG keeps every pixel sharp. JPG files are smaller."),
+            Foreground = SpaceTheme.DustBrush, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 10),
+        });
+        stack.Children.Add(Chips(new[] { (0, "PNG"), (1, "JPG") }, SnapNaming.ExtensionFor(S.ImageFormat) == ".jpg" ? 1 : 0, v => S.ImageFormat = v == 1 ? "jpg" : "png"));
 
         // ---- hotkeys
         Section(stack, L.T("Keyboard shortcuts"));
@@ -128,6 +167,7 @@ public sealed class SettingsWindow : Window
         stack.Children.Add(HotkeyRow(L.T("Active window"), () => S.ActiveWindowHotkey, v => S.ActiveWindowHotkey = v, new AppSettings().ActiveWindowHotkey));
         stack.Children.Add(HotkeyRow(L.T("Scrolling capture"), () => S.ScrollingHotkey, v => S.ScrollingHotkey = v, new AppSettings().ScrollingHotkey));
         stack.Children.Add(HotkeyRow(L.T("Copy text from the screen"), () => S.TextHotkey, v => S.TextHotkey = v, new AppSettings().TextHotkey));
+        stack.Children.Add(HotkeyRow(L.T("Scan a QR code"), () => S.QrHotkey, v => S.QrHotkey = v, new AppSettings().QrHotkey));
         stack.Children.Add(HotkeyRow(L.T("Pick a color (copies #RRGGBB)"), () => S.ColorHotkey, v => S.ColorHotkey = v, new AppSettings().ColorHotkey));
         stack.Children.Add(HotkeyRow(L.T("Record a video (MP4)"), () => S.RecordHotkey, v => S.RecordHotkey = v, new AppSettings().RecordHotkey));
         stack.Children.Add(HotkeyRow(L.T("Record a GIF"), () => S.RecordGifHotkey, v => S.RecordGifHotkey = v, new AppSettings().RecordGifHotkey));
@@ -140,6 +180,13 @@ public sealed class SettingsWindow : Window
         stack.Children.Add(Switch(L.T("Copy the video to the clipboard"), L.T("Paste it straight into a chat or an email."), S.RecordCopyToClipboard, v => S.RecordCopyToClipboard = v));
         stack.Children.Add(Label(L.T("Frame rate")));
         stack.Children.Add(Chips(new[] { (15, "15 fps"), (30, "30 fps"), (60, "60 fps") }, S.RecordFramesPerSecond, v => S.RecordFramesPerSecond = v));
+
+        // ---- updates
+        Section(stack, L.T("Updates"));
+        stack.Children.Add(Switch(L.T("Check for updates once a day"),
+            L.T("Cometsnap asks GitHub if a new version is out. Nothing installs without your click."),
+            _app.Updates.Prefs.CheckAutomatically, v => _app.Updates.SetAutomatic(v)));
+        stack.Children.Add(UpdateRow());
 
         // ---- footer
         var footer = new DockPanel { Margin = new Thickness(0, 26, 0, 0), LastChildFill = false };
@@ -154,6 +201,32 @@ public sealed class SettingsWindow : Window
         _scroll = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = SpaceTheme.NebulaBrush };
         Content = _scroll;
         _scroll.ScrollToVerticalOffset(offset);
+    }
+
+    // ------------------------------------------------------------------ updates
+
+    /// <summary>"Check now", and what it found.</summary>
+    private UIElement UpdateRow()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        var status = new TextBlock { Foreground = SpaceTheme.DustBrush, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 340 };
+        var busy = false;
+        row.Children.Add(Pill(L.T("Check now"), false, async () =>
+        {
+            if (busy) return;
+            busy = true;
+            status.Text = L.T("Checking…");
+            var result = await _app.Updates.CheckAsync(manual: true);
+            status.Text = result switch
+            {
+                Cometsnap.App.Updates.UpdateService.Result.UpToDate => L.F("You have the latest version ({0}).", CometApp.Version),
+                Cometsnap.App.Updates.UpdateService.Result.Unreachable => L.T("Could not reach GitHub. Try again later."),
+                _ => "",
+            };
+            busy = false;
+        }));
+        row.Children.Add(status);
+        return row;
     }
 
     // ------------------------------------------------------------------ language
@@ -237,6 +310,39 @@ public sealed class SettingsWindow : Window
         panel.Children.Add(wrap);
         panel.Children.Add(ThemePreview(current));
         return panel;
+    }
+
+    // ------------------------------------------------------------------ share-ready style
+
+    private Image? _stylePreview;
+
+    /// <summary>A small preview of the current style and the button that opens the Style studio.</summary>
+    private UIElement StylePicker()
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        _stylePreview = new Image { Width = 300, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center };
+        RenderOptions.SetBitmapScalingMode(_stylePreview, BitmapScalingMode.HighQuality);
+        RefreshStylePreview();
+        var frame = new Border
+        {
+            CornerRadius = new CornerRadius(10), BorderBrush = SpaceTheme.NavyLightBrush, BorderThickness = new Thickness(1),
+            Background = StyleSample.Checker(), Padding = new Thickness(16), Child = _stylePreview, Cursor = Cursors.Hand,
+            ToolTip = L.T("Open the Style studio"),
+        };
+        frame.MouseLeftButtonUp += (_, e) => { e.Handled = true; _app.OpenStyleStudio(); };
+        panel.Children.Add(frame);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        row.Children.Add(Pill((S.MinimalMode ? "" : "✨ ") + L.T("Open the Style studio"), primary: true, _app.OpenStyleStudio));
+        panel.Children.Add(row);
+        return panel;
+    }
+
+    /// <summary>Redraws the small preview (the Style studio calls this after each change).</summary>
+    public void RefreshStylePreview()
+    {
+        if (_stylePreview is null) return;
+        try { _stylePreview.Source = StyledBitmaps.Apply(StyleSample.Sample, S.SnapStyle ?? new SnapStyle()); }
+        catch { _stylePreview.Visibility = Visibility.Collapsed; }
     }
 
     /// <summary>A small fake capture screen: dimmed desktop, crosshair, selection with glow, size tag and loupe.</summary>
@@ -364,6 +470,63 @@ public sealed class SettingsWindow : Window
                 Build();
             }));
         panel.Children.Add(buttons);
+        return panel;
+    }
+
+    // ------------------------------------------------------------------ file name
+
+    /// <summary>The name pattern: a text box, tags to click in, and a live example.</summary>
+    private UIElement NameRow()
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
+        var box = new TextBox
+        {
+            Text = string.IsNullOrWhiteSpace(S.FileNamePattern) ? FileNamePattern.Default : S.FileNamePattern,
+            Background = SpaceTheme.WithAlpha(SpaceTheme.Void, 0xC0), Foreground = SpaceTheme.StarWhiteBrush, CaretBrush = SpaceTheme.StarWhiteBrush,
+            BorderBrush = SpaceTheme.NavyLightBrush, BorderThickness = new Thickness(1), Padding = new Thickness(10, 8, 10, 8),
+            FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 13,
+        };
+        panel.Children.Add(new Border { CornerRadius = new CornerRadius(8), ClipToBounds = true, Child = box });
+
+        var example = new TextBlock { Foreground = SpaceTheme.DustBrush, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+        void Refresh()
+        {
+            var name = FileNamePattern.Expand(box.Text, DateTime.Now, _app.PeekNameCounter()) + SnapNaming.ExtensionFor(S.ImageFormat);
+            example.Text = L.F("Example: {0}", name);
+        }
+        box.TextChanged += (_, _) =>
+        {
+            var text = box.Text.Trim();
+            S.FileNamePattern = FileNamePattern.IsUsable(text) ? text : FileNamePattern.Default;
+            Refresh();
+        };
+        box.LostKeyboardFocus += (_, _) => _app.TrySaveSettings();
+        Refresh();
+        panel.Children.Add(example);
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = L.T("Click a tag to add it. A / makes a subfolder."),
+            Foreground = SpaceTheme.DustBrush, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8),
+        });
+        var tags = new WrapPanel();
+        foreach (var token in FileNamePattern.Tokens)
+        {
+            var t = token;
+            tags.Children.Add(Chip(t, false, () =>
+            {
+                var at = box.CaretIndex;
+                box.Text = box.Text.Insert(at, t);
+                box.CaretIndex = at + t.Length;
+                box.Focus();
+            }));
+        }
+        panel.Children.Add(tags);
+        panel.Children.Add(Link(L.T("Back to default"), () =>
+        {
+            box.Text = FileNamePattern.Default;
+            _app.TrySaveSettings();
+        }));
         return panel;
     }
 

@@ -41,7 +41,7 @@ public static class EditorUi
     public static readonly string[] Palette = { "#E5484D", "#F09625", "#FFD60A", "#2ED573", "#3D6BFF", "#A55EEA", "#FFFFFF", "#111111" };
     public static string[] PaletteNames => new[] { L.T("Red"), L.T("Orange"), L.T("Yellow"), L.T("Green"), L.T("Blue"), L.T("Purple"), L.T("White"), L.T("Black") };
 
-    public static readonly SolidColorBrush ActiveBrush = Frozen(SpaceTheme.CometBlue);
+    public static SolidColorBrush ActiveBrush => Frozen(SpaceTheme.CometBlue);
     public static readonly SolidColorBrush HoverBrush = Frozen(Color.FromRgb(0x1A, 0x2A, 0x70));
 
     public static UIElement Icon(string? data, string? glyph, double size = 20)

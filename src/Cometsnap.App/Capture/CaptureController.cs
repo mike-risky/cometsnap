@@ -60,6 +60,65 @@ public sealed class CaptureController
         };
         _overlay.ColorPicked += (color, text) => (_colorToast ??= new ColorToast()).ShowFor(color, text);
         _overlay.Prewarm();
+        StartKeepingWarm();
+    }
+
+    // ------------------------------------------------------------------ keep warm
+
+    /// <summary>How long the overlay may sit unused before we run it once more in the background.</summary>
+    private static readonly TimeSpan WarmAfter = TimeSpan.FromMinutes(4);
+    private DispatcherTimer? _warmTimer;
+    private long _lastUsed = Environment.TickCount64;
+
+    /// <summary>
+    /// After a quiet spell Windows pages an idle tray app out, so the next overlay is slow to
+    /// open and the first drag could be missed. Every few idle minutes, and when the PC wakes or
+    /// is unlocked, run the overlay's open path once, invisibly, so it stays ready.
+    /// </summary>
+    private void StartKeepingWarm()
+    {
+        _warmTimer = new DispatcherTimer(DispatcherPriority.Background, _app.Dispatcher) { Interval = WarmAfter };
+        _warmTimer.Tick += (_, _) =>
+        {
+            if (Environment.TickCount64 - _lastUsed >= (long)WarmAfter.TotalMilliseconds) Warm();
+        };
+        _warmTimer.Start();
+
+        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) =>
+        {
+            if (e.Mode == Microsoft.Win32.PowerModes.Resume) WarmSoon();
+        };
+        Microsoft.Win32.SystemEvents.SessionSwitch += (_, e) =>
+        {
+            if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock or Microsoft.Win32.SessionSwitchReason.ConsoleConnect)
+                WarmSoon();
+        };
+    }
+
+    /// <summary>System events arrive on their own thread: warm up on the UI thread a moment later.</summary>
+    private void WarmSoon() => _app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+    {
+        var once = new DispatcherTimer(DispatcherPriority.Background, _app.Dispatcher) { Interval = TimeSpan.FromSeconds(3) };
+        once.Tick += (_, _) => { once.Stop(); Warm(); };
+        once.Start();
+    });
+
+    private void Warm()
+    {
+        if (_overlay.IsCapturing || _app.Scrolling is { IsRunning: true }) return;
+        try
+        {
+            // The same native paths a capture uses: a tiny screen grab, the window list, the overlay.
+            FrozenScreen.Capture(new PixelRect(0, 0, 1, 1));
+            WindowFinder.Snapshot(_pid);
+            Monitors.All();
+            _overlay.Rewarm();
+        }
+        catch
+        {
+            // Only a warm-up: the real capture reports its own errors.
+        }
+        _lastUsed = Environment.TickCount64;
     }
 
     public bool IsBusy => _overlay.IsCapturing;
@@ -105,6 +164,9 @@ public sealed class CaptureController
     /// <summary>"Copy text": drag over some text (or click a window) and its text goes on the clipboard.</summary>
     public void StartTextCapture() => PickArea((image, rect) => _ = _app.CopyTextAsync(image, rect));
 
+    /// <summary>Select an area with a QR code or barcode: what it holds goes to the clipboard.</summary>
+    public void StartQrCapture() => PickArea((image, rect) => _ = _app.ScanCodeAsync(image, rect));
+
     /// <summary>Copies, saves and announces an image made elsewhere (a scrolling capture), like a normal capture.</summary>
     public void DeliverImage(BitmapSource image, PixelRect from) => Deliver(image, from);
 
@@ -118,6 +180,7 @@ public sealed class CaptureController
         CancelDelay();
         try
         {
+            _lastUsed = Environment.TickCount64;
             _overlay.Begin(FrozenScreen.CaptureVirtualScreen(), Array.Empty<WindowInfo>(), Monitors.All(), _app.Settings, pickColor: true);
         }
         catch (Exception ex)
@@ -134,7 +197,11 @@ public sealed class CaptureController
     public void StartRegion(bool scrollHint)
     {
         if (_overlay.IsCapturing) return;
+        // Read before the (possibly slow) screen grab: a press made after this point is the
+        // start of a drag, even if it lands before the overlay is on screen.
+        var buttonHeld = Win32.IsPrimaryButtonDown();
         CancelDelay();
+        _lastUsed = Environment.TickCount64;
         var sw = Stopwatch.StartNew();
         try
         {
@@ -142,7 +209,7 @@ public sealed class CaptureController
             var grabbed = sw.ElapsedMilliseconds;
             var windows = WindowFinder.Snapshot(_pid);
             var monitors = Monitors.All();
-            _overlay.Begin(screen, windows, monitors, _app.Settings, scrollHint);
+            _overlay.Begin(screen, windows, monitors, _app.Settings, scrollHint, buttonHeldAtStart: buttonHeld);
             Log.Info($"Overlay ready in {sw.ElapsedMilliseconds} ms (grab {grabbed} ms, {windows.Count} windows, {screen.Bounds})");
         }
         catch (Exception ex)
@@ -223,33 +290,44 @@ public sealed class CaptureController
         _app.SetTrayStatus(null);
     }
 
-    /// <summary>Copies like a normal capture, then asks where to save an extra copy.</summary>
-    private void SaveAs(BitmapSource image)
+    /// <summary>Copies like a normal capture, then asks where to save it.</summary>
+    private void SaveAs(BitmapSource image) => Deliver(image, null, askWhere: true);
+
+    /// <summary>A file made from a capture (its styled copy) joins the recent captures, like a capture.</summary>
+    public void AnnounceSaved(string path, BitmapSource image)
     {
-        Deliver(image, null);
+        CaptureSaved?.Invoke(path);
+        CaptureStored?.Invoke(path, image);
+    }
+
+    /// <summary>The Save dialog, after the clipboard copy. The file joins the recent captures.</summary>
+    private void AskAndSave(BitmapSource image)
+    {
+        var settings = _app.Settings;
+        var jpgFirst = SnapNaming.ExtensionFor(settings.ImageFormat) == ".jpg";
+        var png = L.T("PNG image") + " (*.png)|*.png";
+        var jpg = L.T("JPEG image") + " (*.jpg)|*.jpg";
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = L.T("Save capture"),
-            FileName = SnapNaming.BaseName(DateTime.Now),
-            DefaultExt = ".png",
-            Filter = L.T("PNG image") + " (*.png)|*.png|" + L.T("JPEG image") + " (*.jpg)|*.jpg",
-            InitialDirectory = _app.CapturesFolder,
+            FileName = SnapNaming.SuggestedName(settings.FileNamePattern, DateTime.Now, _app.PeekNameCounter()),
+            DefaultExt = jpgFirst ? ".jpg" : ".png",
+            Filter = jpgFirst ? jpg + "|" + png : png + "|" + jpg,
+            InitialDirectory = Directory.Exists(_app.LastSaveFolder) ? _app.LastSaveFolder : _app.CapturesFolder,
         };
-        if (dialog.ShowDialog() != true) return;
+        if (dialog.ShowDialog() != true)
+        {
+            if (settings.OpenEditorAfterCapture) _app.OpenInEditor(image, new Cometsnap.Editor.AnnotationDocument());
+            return;
+        }
         try
         {
-            if (dialog.FileName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
-                || dialog.FileName.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase))
-            {
-                var encoder = new JpegBitmapEncoder { QualityLevel = 92 };
-                encoder.Frames.Add(BitmapFrame.Create(image));
-                using var fs = File.Create(dialog.FileName);
-                encoder.Save(fs);
-            }
-            else
-            {
-                CaptureStore.SavePng(image, dialog.FileName);
-            }
+            CaptureStore.SaveImage(image, dialog.FileName);
+            _app.LastSaveFolder = Path.GetDirectoryName(dialog.FileName);
+            _app.TakeNameCounter();
+            CaptureSaved?.Invoke(dialog.FileName);
+            CaptureStored?.Invoke(dialog.FileName, image);
+            if (settings.OpenEditorAfterCapture) _app.OpenInEditor(dialog.FileName);
         }
         catch (Exception ex)
         {
@@ -258,26 +336,57 @@ public sealed class CaptureController
         }
     }
 
-    private void Deliver(BitmapSource image, PixelRect? from)
+    /// <summary>The last capture as taken, before any style (the Copied card's ✨ button styles it).</summary>
+    public BitmapSource? LastRawCapture { get; private set; }
+
+    private void Deliver(BitmapSource raw, PixelRect? from, bool askWhere = false)
     {
         var settings = _app.Settings;
         var sw = Stopwatch.StartNew();
-        if (settings.CopyToClipboardOnCapture && !ClipboardService.SetImage(image))
-            Log.Error("Could not copy the capture to the clipboard");
-        Log.Info($"Capture {image.PixelWidth}×{image.PixelHeight} on clipboard in {sw.ElapsedMilliseconds} ms");
+        LastRawCapture = raw;
 
-        if (from is { } rect) CaptureTaken?.Invoke(image, rect);
-        if (settings.AutoSave) _ = SaveAndAnnounce(image);
+        // Share-ready style (Settings > Style): each of copy and export can be raw or styled.
+        BitmapSource? styled = null;
+        BitmapSource Styled()
+        {
+            if (styled is not null) return styled;
+            try { styled = SnapStyler.Apply(raw, settings); }
+            catch (Exception ex) { Log.Error("Styling the capture failed", ex); styled = raw; }
+            return styled;
+        }
+        var copy = settings.StyleOnCopy ? Styled() : raw;
+        var image = settings.StyleOnExport ? Styled() : raw;
+
+        if (settings.CopyToClipboardOnCapture && !ClipboardService.SetImage(copy))
+            Log.Error("Could not copy the capture to the clipboard");
+        Log.Info($"Capture {raw.PixelWidth}×{raw.PixelHeight} on clipboard in {sw.ElapsedMilliseconds} ms");
+
+        // The card shows what was saved (that is what Edit opens and a drag drops).
+        if (from is { } rect) CaptureTaken?.Invoke(settings.AutoSave || askWhere || settings.AskWhereToSave ? image : copy, rect);
+
+        // The card and the comet show first; the dialog or the editor come right after.
+        if (askWhere || settings.AskWhereToSave)
+            _app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => AskAndSave(image));
+        else if (settings.AutoSave)
+            _ = SaveAndAnnounce(image, settings.OpenEditorAfterCapture);
+        else if (settings.OpenEditorAfterCapture)
+            _app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _app.OpenInEditor(image, new Cometsnap.Editor.AnnotationDocument()));
     }
 
-    private async Task SaveAndAnnounce(BitmapSource image)
+    private async Task SaveAndAnnounce(BitmapSource image, bool thenEdit)
     {
-        var path = await _store.SaveAsync(image, DateTime.Now);
-        if (path is null) return;
+        var s = _app.Settings;
+        var path = await _store.SaveAsync(image, DateTime.Now, s.FileNamePattern, SnapNaming.ExtensionFor(s.ImageFormat), _app.TakeNameCounter());
+        if (path is null)
+        {
+            if (thenEdit) await _app.Dispatcher.InvokeAsync(() => _app.OpenInEditor(image, new Cometsnap.Editor.AnnotationDocument()));
+            return;
+        }
         await _app.Dispatcher.InvokeAsync(() =>
         {
             CaptureSaved?.Invoke(path);
             CaptureStored?.Invoke(path, image);
+            if (thenEdit) _app.OpenInEditor(path);
         });
     }
 }

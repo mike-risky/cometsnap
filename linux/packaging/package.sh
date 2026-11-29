@@ -24,14 +24,25 @@ dotnet publish "$ROOT/src/Cometsnap.Linux/Cometsnap.Linux.csproj" -c Release -r 
 mkdir -p "$WORK/app/icons"
 cp "$PKG"/icons/cometsnap-*.png "$WORK/app/icons/"
 rm -f "$WORK/app"/*.pdb
+cp "$ROOT/../LICENSE" "$WORK/app/LICENSE.txt"
+cp "$ROOT/../THIRD-PARTY-NOTICES.txt" "$WORK/app/"
+# SkiaSharp's native library carries Skia, HarfBuzz, FreeType, libpng and more: ship their notices.
+SKIA_NOTICES="$(find "${NUGET_PACKAGES:-$HOME/.nuget/packages}/skiasharp.nativeassets.linux" -name THIRD-PARTY-NOTICES.txt 2>/dev/null | sort -V | tail -1)"
+if [ -n "$SKIA_NOTICES" ]; then
+  cp "$SKIA_NOTICES" "$WORK/app/SkiaSharp-THIRD-PARTY-NOTICES.txt"
+else
+  echo "::warning::SkiaSharp THIRD-PARTY-NOTICES.txt not found in the NuGet cache"
+fi
 
 echo "== static ffmpeg ($FFMPEG)"
 mkdir -p "$WORK/ff"
 curl -fsSL --retry 4 -o "$WORK/ff/ffmpeg.tar.xz" \
   "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-$FFMPEG-gpl.tar.xz"
-tar -xJf "$WORK/ff/ffmpeg.tar.xz" -C "$WORK/ff" --wildcards '*/bin/ffmpeg'
+tar -xJf "$WORK/ff/ffmpeg.tar.xz" -C "$WORK/ff" --wildcards '*/bin/ffmpeg' '*/LICENSE.txt'
 mkdir -p "$WORK/app/libexec"
 install -m 755 "$(find "$WORK/ff" -path '*/bin/ffmpeg' -type f | head -1)" "$WORK/app/libexec/ffmpeg"
+# FFmpeg is GPL: its license travels with the binary (see THIRD-PARTY-NOTICES.txt for the source).
+install -m 644 "$(find "$WORK/ff" -name LICENSE.txt -type f | head -1)" "$WORK/app/libexec/ffmpeg-LICENSE.txt"
 rm -rf "$WORK/ff"
 
 # ---------------------------------------------------------------- AppImage

@@ -1,3 +1,4 @@
+using Avalonia.Platform.Storage;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -29,18 +30,22 @@ public sealed class CometApp : Application
     public CaptureStore Store { get; private set; } = null!;
     public ClipboardService Clipboard { get; private set; } = null!;
     public TextCapture CopyText { get; private set; } = null!;
+    public CodeScan ScanCode { get; private set; } = null!;
     public ScrollingCapture Scrolling { get; private set; } = null!;
     public SoundService Sound { get; private set; } = null!;
     public CaptureController Capture { get; private set; } = null!;
     public RecordingController Recorder { get; private set; } = null!;
     public FlyoutWindow Flyout { get; private set; } = null!;
     public HotkeyService Hotkeys { get; private set; } = null!;
+    /// <summary>The daily update check and the "Cometsnap X is here" card.</summary>
+    public UpdateService Updates { get; private set; } = null!;
     private TrayController? _tray;
     private EditCard? _card;
     private ToastWindow? _toast;
     private SettingsWindow? _settingsWindow;
     private CometFlight? _comet;
     private Season _season;
+    private bool _neonTray;
     private DispatcherTimer? _seasonTimer;
     private IClassicDesktopStyleApplicationLifetime? _lifetime;
 
@@ -83,6 +88,7 @@ public sealed class CometApp : Application
         Log.Info($"Cometsnap {typeof(CometApp).Assembly.GetName().Version} starting · {DesktopSession.Describe()}");
         Settings = AppSettings.Load(Paths.SettingsFile);
         Loc.Use(Settings.Language);
+        UseMinimalLook(Settings.MinimalMode);
         Theme.CaptureLook.Use(Settings.CaptureTheme);
         Log.Info($"Language: {Loc.Language}");
         if (!File.Exists(Paths.SettingsFile)) SaveSettings();
@@ -96,6 +102,7 @@ public sealed class CometApp : Application
         Flyout = new FlyoutWindow(this);
         Clipboard = new ClipboardService(() => Flyout);
         CopyText = new TextCapture(this);
+        ScanCode = new CodeScan(this);
         Scrolling = new ScrollingCapture(this);
         Task.Run(() => Recent.Load(CapturesFolder));
 
@@ -104,6 +111,8 @@ public sealed class CometApp : Application
         ApplySeason();
         _seasonTimer = new DispatcherTimer(TimeSpan.FromHours(1), DispatcherPriority.Background, (_, _) => ApplySeason());
         _seasonTimer.Start();
+        Updates = new UpdateService(this);
+        Updates.Start();
         if (!Settings.SnapCountSeeded) SeedSnapCount();
 
         Hotkeys = new HotkeyService(Settings, RunCommand);
@@ -154,6 +163,7 @@ public sealed class CometApp : Application
             case "fullscreen": Capture.CaptureFullscreen(); break;
             case "scroll": Scrolling.Start(); break;
             case "text": CopyText.Start(); break;
+            case "qr": ScanCode.Start(); break;
             case "color": Capture.StartColorPicker(); break;
             case "delayed": Capture.StartDelayed(parts.Length > 1 && int.TryParse(parts[1], out var s) ? s : 3); break;
             case "record": Recorder.ToggleRegion(RecordingFormat.Mp4); break;
@@ -162,10 +172,12 @@ public sealed class CometApp : Application
             case "stop": Recorder.Stop(); break;
             case "flyout" or "show": Flyout.Toggle(); break;
             case "settings": OpenSettings(); break;
+            case "style-studio": OpenStyleStudio(); break;
             case "edit" when parts.Length > 1: OpenInEditor(parts[1]); break;
             case "trim" when parts.Length > 1: OpenTrimmer(parts[1]); break;
             case "quit": Quit(); break;
             case "background": break;
+            case "updated": Toast(F("Cometsnap {0} is installed", UpdateService.Current), 5000); break;
             default: Log.Info($"Unknown command '{command}'"); break;
         }
     }
@@ -173,25 +185,57 @@ public sealed class CometApp : Application
     // ------------------------------------------------------------------ captures
 
     /// <summary>A capture is done: copy it, save it, show the Edit card.</summary>
-    public void OnCaptured(Bitmap image, PixelRect rect)
+    public void OnCaptured(Bitmap raw, PixelRect rect)
     {
+        LastRawCapture = raw;
         var copy = Settings.CopyToClipboardOnCapture;
-        if (Settings.ShowEditCard) ShowCard(image, rect, copy);
+        // Share-ready style: the copy and the saved file can each be raw or styled.
+        Bitmap? styled = null;
+        Bitmap Styled()
+        {
+            if (styled is not null) return styled;
+            try { styled = SnapStyler.Apply(raw, Settings); }
+            catch (Exception ex) { Log.Error("Styling the capture failed", ex); styled = raw; }
+            return styled;
+        }
+        var copyImage = Settings.StyleOnCopy ? Styled() : raw;
+        var image = Settings.StyleOnExport ? Styled() : raw;
+        var saving = Settings.AutoSave || Settings.AskWhereToSave;
+        if (Settings.ShowEditCard)
+        {
+            var shown = saving ? image : copyImage;
+            ShowCard(shown, rect, copy, raw);
+            if (Settings.DetectQrCodes) SpotQr(shown, raw);
+        }
         LaunchComet(rect, image);
         // Counting (and any celebration) waits until the capture is fully done.
         Dispatcher.UIThread.Post(CountSnap, DispatcherPriority.ApplicationIdle);
         var when = DateTime.Now;
+        var ask = Settings.AskWhereToSave;
+        var save = Settings.AutoSave && !ask;
+        var edit = Settings.OpenEditorAfterCapture;
+        var pattern = Settings.FileNamePattern;
+        var ext = SnapNaming.ExtensionFor(Settings.ImageFormat);
+        var counter = save ? TakeNameCounter() : 0;
         _ = Task.Run(async () =>
         {
             try
             {
                 var png = CaptureStore.EncodePng(image);
-                if (copy) await Dispatcher.UIThread.InvokeAsync(() => Clipboard.SetPngAsync(png));
-                if (!Settings.AutoSave) return;
-                var path = Store.SavePng(png, when);
-                if (path is null) return;
-                Recent.Add(path);
-                Dispatcher.UIThread.Post(() => _card?.SetSaved(path, image));
+                var copyPng = ReferenceEquals(copyImage, image) ? png : CaptureStore.EncodePng(copyImage);
+                if (copy) await Dispatcher.UIThread.InvokeAsync(() => Clipboard.SetPngAsync(copyPng));
+                if (ask)
+                {
+                    Dispatcher.UIThread.Post(() => _ = AskAndSaveAsync(image, png, edit));
+                    return;
+                }
+                var path = save ? Store.Save(png, when, pattern, ext, counter) : null;
+                if (path is not null)
+                {
+                    Recent.Add(path);
+                    Dispatcher.UIThread.Post(() => _card?.SetSaved(path, image));
+                }
+                if (edit) Dispatcher.UIThread.Post(() => OpenEditorFor(path, image));
             }
             catch (Exception ex)
             {
@@ -200,10 +244,164 @@ public sealed class CometApp : Application
         });
     }
 
-    private void ShowCard(Bitmap image, PixelRect rect, bool copied)
+    /// <summary>The saved capture in the editor, or the image itself when it was not saved.</summary>
+    private void OpenEditorFor(string? path, Bitmap image)
+    {
+        if (path is not null) OpenInEditor(path);
+        else new EditorWindow(this, image, new AnnotationDocument(), null).Show();
+    }
+
+    /// <summary>"Ask where to save each time": the Save dialog, after the clipboard copy.</summary>
+    private async Task AskAndSaveAsync(Bitmap image, byte[] png, bool edit)
+    {
+        string? path = null;
+        try
+        {
+            var jpg = SnapNaming.ExtensionFor(Settings.ImageFormat) == ".jpg";
+            var pngType = new Avalonia.Platform.Storage.FilePickerFileType(T("PNG image")) { Patterns = new[] { "*.png" } };
+            var jpgType = new Avalonia.Platform.Storage.FilePickerFileType(T("JPEG image")) { Patterns = new[] { "*.jpg", "*.jpeg" } };
+            Avalonia.Platform.Storage.IStorageFolder? start = null;
+            try { start = await Flyout.StorageProvider.TryGetFolderFromPathAsync(Directory.Exists(_lastSaveFolder) ? _lastSaveFolder! : CapturesFolder); }
+            catch { /* the dialog picks a folder itself */ }
+            var file = await Flyout.StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+            {
+                Title = T("Save capture"),
+                SuggestedFileName = SnapNaming.SuggestedName(Settings.FileNamePattern, DateTime.Now, PeekNameCounter()) + (jpg ? ".jpg" : ".png"),
+                DefaultExtension = jpg ? "jpg" : "png",
+                FileTypeChoices = jpg ? new[] { jpgType, pngType } : new[] { pngType, jpgType },
+                SuggestedStartLocation = start,
+            });
+            if (file?.TryGetLocalPath() is { } target)
+            {
+                CaptureStore.WriteAtomic(target, CaptureStore.ForPath(png, target));
+                _lastSaveFolder = Path.GetDirectoryName(target);
+                TakeNameCounter();
+                path = target;
+                Recent.Add(target);
+                _card?.SetSaved(target, image);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Save as failed", ex);
+            Toast($"{T("Could not save the capture:")} {ex.Message}", 4000);
+        }
+        if (edit) OpenEditorFor(path, image);
+    }
+
+    private string? _lastSaveFolder;
+
+    /// <summary>The {counter} value the next saved capture will get.</summary>
+    public int PeekNameCounter() => Math.Max(0, Settings.NameCounter) + 1;
+
+    /// <summary>Uses up a {counter} value (only when the name pattern has one) and returns it.</summary>
+    public int TakeNameCounter()
+    {
+        var next = PeekNameCounter();
+        if (Cometsnap.Core.Storage.FileNamePattern.UsesCounter(Settings.FileNamePattern))
+        {
+            Settings.NameCounter = next;
+            SaveSettings();
+        }
+        return next;
+    }
+
+    /// <summary>A free path for a new capture, under the user's name pattern and format.</summary>
+    public string NextCapturePath(DateTime when) =>
+        SnapNaming.NextFreePath(CapturesFolder, when, Settings.FileNamePattern, SnapNaming.ExtensionFor(Settings.ImageFormat), TakeNameCounter());
+
+    /// <summary>Sets the captures folder ("" = default) and reloads the recent list from it.</summary>
+    public void SetCapturesFolder(string folder)
+    {
+        Settings.CapturesFolder = string.Equals(folder, Paths.DefaultCapturesDirectory, StringComparison.Ordinal) ? "" : folder;
+        SaveSettings();
+        var root = CapturesFolder;
+        Task.Run(() => Recent.Load(root));
+    }
+
+    /// <summary>Grabs the shortcuts again (after the settings listened for new keys).</summary>
+    public void RestartHotkeys() => _ = StartHotkeysAsync();
+
+    /// <summary>
+    /// Applies changed shortcuts right away. When Print Screen was handed over through the desktop's
+    /// keyboard settings, those bindings are written again with the new keys.
+    /// </summary>
+    public void ApplyHotkeyChange()
+    {
+        if (Settings.ReplacedDesktopTool)
+        {
+            DesktopIntegration.GiveBackPrintScreen(Settings.DesktopShortcutsBackup);
+            if (DesktopIntegration.TakeOverPrintScreen(Settings, out var backup))
+            {
+                Settings.DesktopShortcutsBackup = backup;
+            }
+            else
+            {
+                Settings.ReplacedDesktopTool = false;
+                Settings.DesktopShortcutsBackup = "";
+            }
+            SaveSettings();
+        }
+        _ = StartHotkeysAsync();
+    }
+
+    /// <summary>
+    /// After a capture (copied and saved as usual): looks for a QR code in the background. When
+    /// there is one, the Copied card offers its content; the screenshot stays on the clipboard.
+    /// </summary>
+    private void SpotQr(Bitmap shown, Bitmap raw) => _ = Task.Run(async () =>
+    {
+        try
+        {
+            await Task.Delay(60); // the card, the comet and the save go first
+            var code = CodeScan.FindQr(raw);
+            if (code is null) return;
+            var link = Cometsnap.Core.Scanning.CodeScanner.LinkOf(code.Text);
+            Dispatcher.UIThread.Post(() => _card?.OfferCode(shown, code.Text, link));
+        }
+        catch (Exception ex) { Log.Error("Looking for a QR code failed", ex); }
+    });
+
+    private void ShowCard(Bitmap image, PixelRect rect, bool copied, Bitmap? raw = null)
     {
         var (work, scale) = WorkAreaAt(rect.CenterX, rect.CenterY);
-        EnsureCard().ShowFor(image, work, scale, copied);
+        // ✨ has nothing to add when both the copy and the file are styled already.
+        var canStyle = raw is not null && Settings.StylePerShot && !(Settings.StyleOnCopy && Settings.StyleOnExport);
+        EnsureCard().ShowFor(image, work, scale, copied, raw: raw, canStyle: canStyle);
+    }
+
+    /// <summary>
+    /// The ✨ Style button of the Copied card: styles this one capture, copies it and saves it
+    /// beside the original ("name-styled.png"), which stays untouched.
+    /// </summary>
+    private async Task StyleOneShotAsync(string? path, Bitmap raw)
+    {
+        try
+        {
+            var settings = Settings;
+            var styled = await Task.Run(() => SnapStyler.Apply(raw, settings));
+            var png = await Task.Run(() => CaptureStore.EncodePng(styled));
+            var copied = await Clipboard.SetPngAsync(png);
+            string? styledPath = null;
+            if (path is not null)
+            {
+                if (settings.StyleOnExport) styledPath = path; // the saved file is styled already
+                else
+                {
+                    var target = Cometsnap.Core.Styling.StyledFiles.StyledPath(path);
+                    await Task.Run(() => CaptureStore.WriteAtomic(target, CaptureStore.ForPath(png, target)));
+                    Recent.Add(target);
+                    styledPath = target;
+                }
+            }
+            _card?.ShowStyled(raw, styled, styledPath, copied);
+            if (!Settings.ShowEditCard) Toast(T("Styled capture copied"), 2500);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Styling one capture failed", ex);
+            Toast($"{T("Could not style the capture")}: {ex.Message}", 4000);
+        }
     }
 
     private EditCard EnsureCard()
@@ -216,6 +414,9 @@ public sealed class CometApp : Application
             else new EditorWindow(this, img, new AnnotationDocument(), null).Show();
         };
         _card.TrimRequested += OpenTrimmer;
+        _card.StyleRequested += (path, raw) => _ = StyleOneShotAsync(path, raw);
+        _card.CopyCodeRequested += text => _ = Clipboard.SetTextAsync(text);
+        _card.OpenLinkRequested += link => { if (Cometsnap.Core.Scanning.CodeScanner.LinkOf(link) is { } safe) Tools.Open(safe); };
         return _card;
     }
 
@@ -246,7 +447,7 @@ public sealed class CometApp : Application
     /// <summary>Sends the comet, carrying the capture, from the captured area towards the tray.</summary>
     public void LaunchComet(PixelRect rect, Bitmap image)
     {
-        if (!Settings.ShowCometAnimation) return;
+        if (!Settings.ShowCometAnimation || !Settings.Playful) return;
         try
         {
             var (work, scale) = WorkAreaAt(rect.CenterX, rect.CenterY);
@@ -270,7 +471,7 @@ public sealed class CometApp : Application
     {
         var happened = SnapMilestones.Record(Settings, DateTime.Now);
         SaveSettings();
-        if (!Settings.Celebrations) return;
+        if (!Settings.Celebrations || !Settings.Playful) return;
 
         var delay = TimeSpan.FromMilliseconds(900); // after the comet has landed
         if (happened.FinishedMonth is { } month)
@@ -307,6 +508,7 @@ public sealed class CometApp : Application
     /// <summary>↑ ↑ ↓ ↓ ← → ← → B A in the tray panel.</summary>
     public void MeteorShowerEasterEgg()
     {
+        if (!Settings.Playful) return;
         Log.Info("Konami code: meteor shower");
         var p = X11.PointerPosition() ?? (0, 0);
         var (work, scale) = WorkAreaAt(p.X, p.Y);
@@ -326,7 +528,7 @@ public sealed class CometApp : Application
             try
             {
                 if (Directory.Exists(folder))
-                    foreach (var f in Directory.EnumerateFiles(folder, "*.png", SearchOption.AllDirectories))
+                    foreach (var f in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(MediaKinds.IsImage))
                     {
                         if (f.Contains(".cometsnap", StringComparison.Ordinal)) continue; // edit sidecars
                         times.Add(File.GetLastWriteTime(f));
@@ -348,10 +550,11 @@ public sealed class CometApp : Application
     /// <summary>Snowy comet in December, pumpkin comet at Halloween (tray icon and panel header).</summary>
     public void ApplySeason()
     {
-        var season = Settings.SeasonalSkins ? Seasons.For(DateTime.Now) : Season.None;
-        if (season == _season) return;
+        var season = Settings.SeasonalSkins && Settings.Playful ? Seasons.For(DateTime.Now) : Season.None;
+        if (season == _season && Settings.MinimalMode == _neonTray) return;
         _season = season;
-        _tray?.SetSeason(season);
+        _neonTray = Settings.MinimalMode;
+        _tray?.SetSeason(season, _neonTray);
         Flyout.SetSeason(season);
     }
 
@@ -396,14 +599,14 @@ public sealed class CometApp : Application
     public double ScalingAt(PixelRect r) =>
         Screens?.ScreenFromPoint(new PixelPoint(r.CenterX, r.CenterY))?.Scaling ?? 1;
 
-    public void Toast(string text, int ms)
+    public void Toast(string text, int ms, string? actionLabel = null, Action? action = null)
     {
         Dispatcher.UIThread.Post(() =>
         {
             _toast ??= new ToastWindow();
             var p = X11.PointerPosition() ?? (0, 0);
             var (work, scale) = WorkAreaAt(p.X, p.Y);
-            _toast.ShowMessage(text, ms, work, scale);
+            _toast.ShowMessage(text, ms, work, scale, actionLabel, action);
         });
     }
 
@@ -426,6 +629,34 @@ public sealed class CometApp : Application
         SaveSettings();
         Loc.Use(code);
         Log.Info($"Language switched to {Loc.Language}");
+        RebuildShell();
+    }
+
+    /// <summary>
+    /// Minimal mode on or off, right away: plain colors, fonts and wording, no animations or
+    /// celebrations, and the neon outline as the tray icon.
+    /// </summary>
+    public void SetMinimalMode(bool on)
+    {
+        if (Settings.MinimalMode == on) return;
+        Settings.MinimalMode = on;
+        SaveSettings();
+        UseMinimalLook(on);
+        Log.Info(on ? "Minimal mode on" : "Minimal mode off");
+        RebuildShell();
+        ApplySeason();
+    }
+
+    private static void UseMinimalLook(bool on)
+    {
+        Cometsnap.Core.Localization.L.Plain = on;
+        Theme.SpaceTheme.Minimal = on;
+        Editing.AnnotationDocument.PlainSteps = on;
+    }
+
+    /// <summary>Rebuilds the tray panel, the Copied card, the toast and the menu (after a language or look change).</summary>
+    private void RebuildShell()
+    {
         var old = Flyout;
         Flyout = new FlyoutWindow(this);
         Flyout.SetSeason(_season);
@@ -441,6 +672,24 @@ public sealed class CometApp : Application
             _toast = null;
         }
         _tray?.Rebuild();
+    }
+
+    /// <summary>The newest capture, unstyled: the Style studio can preview on it.</summary>
+    public Bitmap? LastRawCapture { get; private set; }
+
+    private StyleStudioWindow? _styleStudio;
+
+    /// <summary>The Style studio (one at a time): builds the share-ready look with a live preview.</summary>
+    public void OpenStyleStudio()
+    {
+        if (_styleStudio is { IsVisible: true })
+        {
+            _styleStudio.Activate();
+            return;
+        }
+        _styleStudio = new StyleStudioWindow(this);
+        _styleStudio.StyleChanged += () => _settingsWindow?.RefreshStylePreview();
+        _styleStudio.Show();
     }
 
     public void OpenSettings()

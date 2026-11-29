@@ -48,6 +48,24 @@ public class LocalizationTests
     }
 
     [Fact]
+    public void Minimal_mode_uses_plain_words_and_drops_the_comet_emoji()
+    {
+        try
+        {
+            Loc.Use("fr");
+            L.Plain = true;
+            Assert.Equal("Relier les étapes", T("Constellation"));
+            Assert.DoesNotContain("☄", T("Print Screen now opens Cometsnap ☄️"));
+            Assert.Equal("Réglages de Cometsnap", T("Cometsnap settings"));
+        }
+        finally
+        {
+            L.Plain = false;
+            Loc.Use("en");
+        }
+    }
+
+    [Fact]
     public void Every_text_in_the_Linux_app_is_translated_with_the_same_placeholders()
     {
         var src = Path.Combine(RepoRoot(), "linux", "src");

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using Cometsnap.Core.Geometry;
 
 namespace Cometsnap.App.Services;
 
@@ -59,14 +60,17 @@ internal sealed class CornerPlacement
             // move it again while doing so: repeat until it sits where we want it.
             for (var i = 0; i < 4; i++)
             {
+                var dpi = GetDpiForWindow(hwnd);
+                var scale = (dpi == 0 ? 96 : dpi) / 96.0;
+                var margin = (int)Math.Round(_marginDip * scale);
+                // Never let the card get bigger than the screen: extra content wraps or trims
+                // instead of pushing it off the edge.
+                _window.MaxWidth = CornerAnchor.MaxExtent(work.Right - work.Left, margin) / scale;
+                _window.MaxHeight = CornerAnchor.MaxExtent(work.Bottom - work.Top, margin) / scale;
                 _window.UpdateLayout();
                 if (!GetWindowRect(hwnd, out var r)) return;
-                var w = r.Right - r.Left;
-                var h = r.Bottom - r.Top;
-                var dpi = GetDpiForWindow(hwnd);
-                var margin = (int)Math.Round(_marginDip * (dpi == 0 ? 96 : dpi) / 96.0);
-                var x = Math.Max(work.Left, work.Right - w - margin);
-                var y = Math.Max(work.Top, work.Bottom - h - margin);
+                var (x, y) = CornerAnchor.BottomRight(work.Left, work.Top, work.Right, work.Bottom,
+                    r.Right - r.Left, r.Bottom - r.Top, margin);
                 if (r.Left == x && r.Top == y) return;
                 SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
             }

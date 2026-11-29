@@ -38,6 +38,7 @@ public sealed class AppSettings
 
     /// <summary>Copy text (OCR with Tesseract).</summary>
     public string TextHotkey { get; set; } = "Ctrl+Alt+T";
+    public string QrHotkey { get; set; } = "Ctrl+Alt+Q";
 
     /// <summary>Start recording a region (pick it like a capture). Pressed again while recording: stop.</summary>
     public string RecordHotkey { get; set; } = "Shift+PrintScreen";
@@ -53,6 +54,21 @@ public sealed class AppSettings
 
     /// <summary>After a capture, show a small card in the corner with an "Edit" button.</summary>
     public bool ShowEditCard { get; set; } = true;
+    /// <summary>After each capture, look for a QR code and offer its content.</summary>
+    public bool DetectQrCodes { get; set; } = true;
+
+    /// <summary>Share-ready look built in the Style studio (corners, border, shadow, glow, backdrop; shared with Windows).</summary>
+    [JsonConverter(typeof(Cometsnap.Core.Styling.SnapStyleJsonConverter))]
+    public Cometsnap.Core.Styling.SnapStyle SnapStyle { get; set; } = new();
+
+    /// <summary>Put the styled capture on the clipboard. Off: the clipboard gets the raw capture.</summary>
+    public bool StyleOnCopy { get; set; }
+
+    /// <summary>Save the styled capture (the file you drag out of the panel). Off: the file is the raw capture.</summary>
+    public bool StyleOnExport { get; set; }
+
+    /// <summary>Show a ✨ Style button on the Copied card, to style just that capture.</summary>
+    public bool StylePerShot { get; set; } = true;
 
     public LoupeCorner LoupeCorner { get; set; } = LoupeCorner.BottomLeft;
     public bool WindowDetection { get; set; } = true;
@@ -62,6 +78,21 @@ public sealed class AppSettings
 
     public bool CopyToClipboardOnCapture { get; set; } = true;
     public bool AutoSave { get; set; } = true;
+
+    /// <summary>Name of each saved capture, with {date}, {time}... tokens; "/" makes subfolders (see FileNamePattern).</summary>
+    public string FileNamePattern { get; set; } = Cometsnap.Core.Storage.FileNamePattern.Default;
+
+    /// <summary>Format of saved captures: "png" or "jpg".</summary>
+    public string ImageFormat { get; set; } = "png";
+
+    /// <summary>After each capture, ask where to save it (the clipboard copy still happens first).</summary>
+    public bool AskWhereToSave { get; set; }
+
+    /// <summary>Open every capture in the editor right away.</summary>
+    public bool OpenEditorAfterCapture { get; set; }
+
+    /// <summary>Last number used for {counter} in <see cref="FileNamePattern"/>.</summary>
+    public int NameCounter { get; set; }
     public int RecentCount { get; set; } = 30;
 
     // ---- Recording ("Transmissions")
@@ -89,6 +120,15 @@ public sealed class AppSettings
 
     /// <summary>"en", "fr", "de" or "it"; empty follows the desktop's language.</summary>
     public string Language { get; set; } = "";
+
+    /// <summary>
+    /// Minimal mode: a clean, neutral look with plain wording. No space theme, no animations,
+    /// celebrations or seasonal looks. Every feature keeps working. Off by default.
+    /// </summary>
+    public bool MinimalMode { get; set; }
+
+    /// <summary>Playful touches are allowed (Minimal mode is off).</summary>
+    [JsonIgnore] public bool Playful => !MinimalMode;
 
     // ---- Playful touches
     /// <summary>Tiny meteor showers for snap milestones and the monthly recap.</summary>

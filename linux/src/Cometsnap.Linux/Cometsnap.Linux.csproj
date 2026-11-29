@@ -23,6 +23,8 @@
     <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+    <!-- QR codes and barcodes (Scan QR code): small, managed, offline. -->
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 
   <ItemGroup>
@@ -36,11 +38,20 @@
   <ItemGroup>
     <Compile Include="..\..\..\src\Cometsnap.Core\Localization\L.cs" Link="Core\Localization\L.cs" />
     <Compile Include="..\..\..\src\Cometsnap.Core\Localization\Strings.cs" Link="Core\Localization\Strings.cs" />
+    <Compile Include="..\..\..\src\Cometsnap.Core\Localization\UpdateStrings.cs" Link="Core\Localization\UpdateStrings.cs" />
+    <Compile Include="..\..\..\src\Cometsnap.Core\Localization\PlainStrings.cs" Link="Core\Localization\PlainStrings.cs" />
+    <!-- Update checks (GitHub Releases, what's new, checksums): the same code as on Windows. -->
+    <Compile Include="..\..\..\src\Cometsnap.Core\Updates\Updates.cs" Link="Core\Shared\Updates.cs" />
     <!-- Scrolling capture and OCR text cleanup: the same code as on Windows. -->
     <Compile Include="..\..\..\src\Cometsnap.Core\Capture\ScrollStitcher.cs" Link="Core\Shared\ScrollStitcher.cs" />
     <Compile Include="..\..\..\src\Cometsnap.Core\Text\OcrText.cs" Link="Core\Shared\OcrText.cs" />
     <Compile Include="..\..\..\src\Cometsnap.Core\Storage\TraySelection.cs" Link="Core\Shared\TraySelection.cs" />
+    <Compile Include="..\..\..\src\Cometsnap.Core\Storage\FileNamePattern.cs" Link="Core\Shared\FileNamePattern.cs" />
     <Compile Include="..\..\..\src\Cometsnap.Core\Settings\CaptureThemes.cs" Link="Core\Shared\CaptureThemes.cs" />
+    <Compile Include="..\..\..\src\Cometsnap.Core\Geometry\CornerAnchor.cs" Link="Core\Shared\CornerAnchor.cs" />
+    <Compile Include="..\..\..\src\Cometsnap.Core\Styling\SnapStyles.cs" Link="Core\Shared\SnapStyles.cs" />
+    <Compile Include="..\..\..\src\Cometsnap.Core\Styling\StyleRenderer.cs" Link="Core\Shared\StyleRenderer.cs" />
+    <Compile Include="..\..\..\src\Cometsnap.Core\Scanning\CodeScanner.cs" Link="Core\Shared\CodeScanner.cs" />
   </ItemGroup>
 
   <ItemGroup>

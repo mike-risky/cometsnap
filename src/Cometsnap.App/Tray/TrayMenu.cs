@@ -29,6 +29,7 @@ public sealed class TrayMenu
         captureMenu.Items.Add(Item(L.T("Fullscreen (monitor under the mouse)"), Later(capture.CaptureFullscreen), _app.Settings.FullscreenHotkey));
         captureMenu.Items.Add(Item(L.T("Scrolling capture"), Later(_app.Scrolling.Start), _app.Settings.ScrollingHotkey));
         captureMenu.Items.Add(Item(L.T("Copy text from the screen"), Later(capture.StartTextCapture), _app.Settings.TextHotkey));
+        captureMenu.Items.Add(Item(L.T("Scan a QR code"), Later(capture.StartQrCapture), _app.Settings.QrHotkey));
         captureMenu.Items.Add(Item(L.T("Pick a color"), Later(capture.StartColorPicker), _app.Settings.ColorHotkey));
         var delayed = new MenuItem { Header = L.T("Delayed"), ToolTip = L.T("Capture after 3, 5 or 10 seconds: time to open a menu or hover something first") };
         foreach (var s in new[] { 3, 5, 10 })
@@ -89,13 +90,17 @@ public sealed class TrayMenu
         options.Items.Add(new Separator());
         options.Items.Add(Toggle(L.T("Instant capture (no toolbar)"), s.InstantCapture, v => s.InstantCapture = v));
         options.Items.Add(Toggle(L.T("Show the Edit card after a capture"), s.ShowEditCard, v => s.ShowEditCard = v));
-        options.Items.Add(Toggle(L.T("Comet animation"), s.ShowCometAnimation, v => s.ShowCometAnimation = v));
-        options.Items.Add(Toggle(L.T("Little celebrations (snap milestones)"), s.Celebrations, v => s.Celebrations = v));
-        options.Items.Add(Toggle(L.T("Seasonal looks (snowy December, Halloween pumpkin)"), s.SeasonalSkins, v =>
+        options.Items.Add(Toggle(L.T("Minimal mode"), s.MinimalMode, v => _app.SetMinimalMode(v)));
+        if (s.Playful)
         {
-            s.SeasonalSkins = v;
-            _app.ApplySeason();
-        }));
+            options.Items.Add(Toggle(L.T("Comet animation"), s.ShowCometAnimation, v => s.ShowCometAnimation = v));
+            options.Items.Add(Toggle(L.T("Little celebrations (snap milestones)"), s.Celebrations, v => s.Celebrations = v));
+            options.Items.Add(Toggle(L.T("Seasonal looks (snowy December, Halloween pumpkin)"), s.SeasonalSkins, v =>
+            {
+                s.SeasonalSkins = v;
+                _app.ApplySeason();
+            }));
+        }
         options.Items.Add(Toggle(L.T("Sound on capture"), s.PlaySounds, v => s.PlaySounds = v));
         options.Items.Add(Toggle(L.T("Detect windows under the mouse"), s.WindowDetection, v => s.WindowDetection = v));
         return options;
@@ -182,6 +187,6 @@ public sealed class TrayMenu
 
     private static void ShowAbout() =>
         MessageBox.Show(
-            $"Cometsnap {CometApp.Version}\n\n" + L.T("A free, fun and snappy screenshot tool for Windows.") + "\n" + L.T("Open source (MIT).") + " github.com/mike-risky/cometsnap",
+            $"Cometsnap {CometApp.Version}\n\n" + L.T("A free, fun and snappy screenshot tool for Windows.") + "\n" + L.T("Open source (MIT).") + " github.com/mike-risky/cometsnap\n\n" + L.T("Open source parts it uses are credited in THIRD-PARTY-NOTICES.txt."),
             L.T("About Cometsnap"), MessageBoxButton.OK, MessageBoxImage.Information);
 }

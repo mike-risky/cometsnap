@@ -20,7 +20,8 @@ public enum L {
     public static func use(_ choice: String?, preferred: [String] = Locale.preferredLanguages) {
         let wanted = choice?.trimmingCharacters(in: .whitespaces).lowercased() ?? ""
         let code = wanted.isEmpty ? fromPreferred(preferred) : wanted
-        table = Strings.table(code)
+        // The update texts live in UpdateStrings.swift; the main table wins on a duplicate.
+        table = Strings.table(code).map { $0.merging(UpdateStrings.table(code) ?? [:]) { main, _ in main } }
         language = table == nil ? "en" : code
     }
 
@@ -48,8 +49,20 @@ public enum L {
         }
     }
 
+    /// Minimal mode: the playful, spacey texts ("Mission control", "Constellation"…) are swapped
+    /// for plain wording (see PlainStrings), and the comet emoji goes.
+    public static var plain = false
+
     /// Translates a text.
     public static func t(_ english: String) -> String {
+        if plain {
+            if let p = PlainStrings.get(english, language) { return p }
+            return translated(english).replacingOccurrences(of: " ☄️", with: "").replacingOccurrences(of: "☄️", with: "")
+        }
+        return translated(english)
+    }
+
+    private static func translated(_ english: String) -> String {
         if let t = table?[english], !t.isEmpty { return t }
         return english
     }

@@ -39,11 +39,89 @@ public sealed class PrintScreenHook : IDisposable
     /// <summary>Optional: Ctrl+Alt+Print Screen (scrolling capture).</summary>
     public Action? CtrlAlt { get; set; }
 
-    public bool IsInstalled => _hook != IntPtr.Zero;
+    public bool IsInstalled => _thread is not null;
+
+    // The hook lives on its own small thread with its own message loop. Windows calls a
+    // low-level hook on the thread that installed it and skips the hook (passing the key on to
+    // Snipping Tool) if that thread does not answer within about a second. On the UI thread that
+    // happened on the first Print Screen after a long sleep, while Windows paged the app back in:
+    // Snipping Tool opened instead, and its selection cannot leave the screen it starts on.
+    private Thread? _thread;
+    private uint _threadId;
+
+    private const uint WM_QUIT = 0x0012;
+    private const uint WM_REHOOK = 0x8000 + 1; // WM_APP + 1
 
     public bool Install()
     {
-        if (_hook != IntPtr.Zero) return true;
+        if (_thread is not null) return true;
+        var ready = new ManualResetEventSlim();
+        var ok = false;
+        var thread = new Thread(() =>
+        {
+            _threadId = Win32.GetCurrentThreadId();
+            // Make sure this thread has a message queue before anyone posts to it.
+            Win32.PeekMessage(out _, IntPtr.Zero, 0, 0, Win32.PM_NOREMOVE);
+            ok = Hook();
+            ready.Set();
+            if (!ok) return;
+            while (Win32.GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
+            {
+                if (msg.message == WM_REHOOK)
+                {
+                    Unhook();
+                    Hook();
+                    continue;
+                }
+                Win32.TranslateMessage(ref msg);
+                Win32.DispatchMessage(ref msg);
+            }
+            Unhook();
+        })
+        {
+            IsBackground = true,
+            Name = "Cometsnap Print Screen hook",
+            Priority = ThreadPriority.Highest,
+        };
+        thread.Start();
+        ready.Wait();
+        if (!ok) return false;
+        _thread = thread;
+        Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+        return true;
+    }
+
+    public void Uninstall()
+    {
+        if (_thread is not { } thread) return;
+        Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
+        Win32.PostThreadMessage(_threadId, WM_QUIT, IntPtr.Zero, IntPtr.Zero);
+        thread.Join(2000);
+        _thread = null;
+    }
+
+    // Windows can drop a low-level hook it considers too slow, and nothing tells us. Hook again
+    // after the PC wakes up or is unlocked, the moments when that is most likely to have happened.
+    private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == Microsoft.Win32.PowerModes.Resume) Rehook();
+    }
+
+    private void OnSessionSwitch(object? sender, Microsoft.Win32.SessionSwitchEventArgs e)
+    {
+        if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock or Microsoft.Win32.SessionSwitchReason.ConsoleConnect)
+            Rehook();
+    }
+
+    private void Rehook()
+    {
+        if (_thread is not null) Win32.PostThreadMessage(_threadId, WM_REHOOK, IntPtr.Zero, IntPtr.Zero);
+    }
+
+    private bool Hook()
+    {
         _hook = Win32.SetWindowsHookEx(Win32.WH_KEYBOARD_LL, _proc, Win32.GetModuleHandle(null), 0);
         if (_hook == IntPtr.Zero)
             Log.Error($"Print Screen hook failed (error {Marshal.GetLastWin32Error()})");
@@ -52,7 +130,7 @@ public sealed class PrintScreenHook : IDisposable
         return _hook != IntPtr.Zero;
     }
 
-    public void Uninstall()
+    private void Unhook()
     {
         if (_hook == IntPtr.Zero) return;
         Win32.UnhookWindowsHookEx(_hook);

@@ -1,5 +1,6 @@
 import AppKit
 import CometsnapCore
+import UniformTypeIdentifiers
 
 /// Hotkey → freeze → overlay → copy + save on release. No toolbar in the way: editing is
 /// optional, from the small Edit card or the flyout.
@@ -35,6 +36,14 @@ final class CaptureController {
         openOverlay(purpose: .text) { [weak self] result in
             guard let self, let result, let image = result.image else { return }
             self.app.copyText(image, scale: result.frozen.scale, from: result.rect)
+        }
+    }
+
+    /// Scan a QR code: drag over a QR code or barcode and what it holds goes on the clipboard.
+    func startQrCapture() {
+        openOverlay(purpose: .qr) { [weak self] result in
+            guard let self, let result, let image = result.image else { return }
+            self.app.scanCode(image, scale: result.frozen.scale, from: result.rect)
         }
     }
 
@@ -117,25 +126,95 @@ final class CaptureController {
     }
 
     /// Copy first (instant), then save on a background queue.
-    func deliver(_ image: CGImage, scale: CGFloat, from rect: CGRect) {
+    func deliver(_ raw: CGImage, scale: CGFloat, from rect: CGRect) {
         let settings = app.settings
-        if settings.copyToClipboard { Clipboard.copy(image, scale: scale) }
+        app.lastRawCapture = (raw, scale)
+        // Share-ready style: the copy and the saved file can each be raw or styled.
+        var styledCache: CGImage?
+        func styled() -> CGImage {
+            if let s = styledCache { return s }
+            let s = SnapStyler.apply(raw, settings: settings, scale: scale) ?? raw
+            styledCache = s
+            return s
+        }
+        let copyImage = settings.styleOnCopy ? styled() : raw
+        let image = settings.styleOnExport ? styled() : raw
+        if settings.copyToClipboard { Clipboard.copy(copyImage, scale: scale) }
         if settings.playSound { Sound.snap() }
-        if settings.cometAnimation { CometFlight.fly(from: rect, to: app.statusItem.buttonFrame, image: image) }
+        if settings.cometAnimation, settings.playful { CometFlight.fly(from: rect, to: app.statusItem.buttonFrame, image: image) }
         let card = settings.showEditCard ? app.editCard : nil
-        card?.show(image: image, scale: scale, copied: settings.copyToClipboard)
-        let url = SnapNaming.nextFreeURL(root: app.capturesDirectory, date: Date())
+        let saving = settings.askWhereToSave || settings.saveEveryCapture
+        // ✨ has nothing to add when both the copy and the file are styled already.
+        let canStyle = settings.stylePerShot && !(settings.styleOnCopy && settings.styleOnExport)
+        let shown = saving ? image : copyImage
+        card?.show(image: shown, scale: scale, copied: settings.copyToClipboard, raw: raw, canStyle: canStyle)
+        if let card, settings.detectQrCodes {
+            // After the copy: a QR code in the capture is offered on the card, never forced on the clipboard.
+            Task { @MainActor in
+                guard let code = try? await CodeReader.read(raw).first(where: { $0.format == "QR code" }) else { return }
+                card.offerCode(code.text, link: CodeLinks.linkOf(code.text), for: shown)
+            }
+        }
+        if settings.askWhereToSave {
+            DispatchQueue.main.async { [weak self] in self?.askAndSave(image, scale: scale, card: card) }
+            return
+        }
+        guard settings.saveEveryCapture else {
+            app.countSnap()
+            if settings.openEditorAfterCapture { app.openEditor(url: nil, image: image, scale: scale) }
+            return
+        }
+        let url = app.nextCaptureURL()
+        let edit = settings.openEditorAfterCapture
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             do {
-                try PNG.write(image, to: url)
+                try PNG.writeImage(image, to: url)
                 DispatchQueue.main.async {
                     card?.setSaved(url, for: image)
                     self?.app.capturesChanged()
                     self?.app.countSnap()
                     Log.info("saved \(url.lastPathComponent) \(image.width)x\(image.height)")
+                    if edit { self?.app.openEditor(url: url) }
                 }
             } catch {
-                DispatchQueue.main.async { self?.app.report(error) }
+                DispatchQueue.main.async {
+                    self?.app.report(error)
+                    if edit { self?.app.openEditor(url: nil, image: image, scale: scale) }
+                }
+            }
+        }
+    }
+
+    private var lastSaveFolder: URL?
+
+    /// "Ask where to save each time": a Save panel right after the clipboard copy.
+    private func askAndSave(_ image: CGImage, scale: CGFloat, card: EditCard?) {
+        let s = app.settings
+        let ext = SnapNaming.fileExtension(for: s.imageFormat)
+        let panel = NSSavePanel()
+        panel.title = L.t("Save capture")
+        panel.allowedContentTypes = ext == "jpg" ? [.jpeg, .png] : [.png, .jpeg]
+        panel.canCreateDirectories = true
+        panel.directoryURL = lastSaveFolder ?? app.capturesDirectory
+        panel.nameFieldStringValue = SnapNaming.suggestedName(pattern: s.fileNamePattern, date: Date(), counter: app.nextNameCounter) + "." + ext
+        NSApp.activate()
+        panel.begin { [weak self] resp in
+            guard let self else { return }
+            guard resp == .OK, let url = panel.url else {
+                self.app.countSnap()
+                if s.openEditorAfterCapture { self.app.openEditor(url: nil, image: image, scale: scale) }
+                return
+            }
+            do {
+                try PNG.writeImage(image, to: url)
+                self.lastSaveFolder = url.deletingLastPathComponent()
+                _ = self.app.takeNameCounter()
+                card?.setSaved(url, for: image)
+                self.app.capturesChanged()
+                self.app.countSnap()
+                if s.openEditorAfterCapture { self.app.openEditor(url: url) }
+            } catch {
+                self.app.report(error)
             }
         }
     }
@@ -152,8 +231,26 @@ final class EditCard: NSPanel {
     var onText: ((CGImage, CGFloat) -> Void)?
     /// A click on the card of a text capture: show the text.
     var onShowText: ((String) -> Void)?
+    /// The ✨ button: style this capture (saved file if known, raw capture, scale).
+    var onStyle: ((URL?, CGImage, CGFloat) -> Void)?
+    /// "Open link" on a scanned QR code: only on a click, never on its own.
+    var onOpenLink: ((String) -> Void)?
     private var recognized: String?
+    private var link: String?
+    private let linkButton: SpaceButton
+    /// "Copy QR": a QR code spotted in a normal capture; its content is copied only on a click.
+    var onCopyCode: ((String) -> Void)?
+    private var offered: String?
+    private let qrButton: SpaceButton
+    private static let baseWidth: CGFloat = 380
+    /// The row of small round buttons; its fitting width says how wide the card must be.
+    private var buttonRow: NSStackView?
+    /// The screen the card was shown on: it stays there while its content changes.
+    private var anchorScreen: NSScreen?
     private let textButton: SpaceButton
+    private let styleButton: SpaceButton
+    private var raw: CGImage?
+    private var canStyle = false
 
     private let thumb = NSImageView()
     private let titleLabel = NSTextField(labelWithString: L.t("COPIED!"))
@@ -169,7 +266,10 @@ final class EditCard: NSPanel {
     init() {
         editButton = SpaceButton(title: L.t("Edit"), symbol: "pencil", fill: Theme.terracotta, tip: L.t("Open in the editor"))
         textButton = SpaceButton(title: "", symbol: "text.viewfinder", fill: Theme.surface, tip: L.t("Copy the text in this capture"))
-        super.init(contentRect: CGRect(x: 0, y: 0, width: 340, height: 84), styleMask: [.borderless, .nonactivatingPanel],
+        styleButton = SpaceButton(title: "", symbol: "sparkles", fill: Theme.surface, tip: L.t("Style this capture: rounded corners, shadow, backdrop"))
+        linkButton = SpaceButton(title: "", symbol: "link", fill: Theme.surface, tip: L.t("Open link"))
+        qrButton = SpaceButton(title: "", symbol: "qrcode", fill: Theme.surface, tip: L.t("Copy what the QR code holds"))
+        super.init(contentRect: CGRect(x: 0, y: 0, width: 380, height: 84), styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered, defer: false)
         isFloatingPanel = true
         level = .statusBar
@@ -215,11 +315,44 @@ final class EditCard: NSPanel {
             self.hideTimer?.invalidate()
             self.onText?(image, self.scale)
         }
+        styleButton.onClick = { [weak self] in
+            guard let self, let raw = self.raw, !self.fileOnly, self.recognized == nil else { return }
+            self.hideTimer?.invalidate()
+            self.styleButton.isHidden = true
+            self.titleLabel.stringValue = L.t("STYLING…")
+            self.onStyle?(self.url, raw, self.scale)
+        }
+        linkButton.isHidden = true
+        linkButton.onClick = { [weak self] in
+            guard let self, let link = self.link else { return }
+            self.hideTimer?.invalidate()
+            self.orderOut(nil)
+            self.onOpenLink?(link)
+        }
+        qrButton.isHidden = true
+        qrButton.onClick = { [weak self] in
+            guard let self, let code = self.offered else { return }
+            self.onCopyCode?(code)
+            self.titleLabel.stringValue = L.t("QR CODE COPIED!")
+            self.detail.stringValue = code.split(separator: "\n").first.map { String($0) } ?? ""
+            self.qrButton.isHidden = true
+            self.restartTimer()
+        }
         let close = SpaceButton(title: "", symbol: "xmark", tip: L.t("Dismiss"))
         close.layer?.borderWidth = 0
         close.onClick = { [weak self] in self?.fadeOut() }
 
-        for v in [thumb, titleLabel, detail, textButton, editButton, close] as [NSView] {
+        // The small round buttons sit in a row; hidden ones take no room.
+        let buttons = NSStackView(views: [qrButton, linkButton, styleButton, textButton])
+        buttons.orientation = .horizontal
+        buttons.spacing = 6
+        buttonRow = buttons
+        for b in [qrButton, linkButton, styleButton, textButton] {
+            b.translatesAutoresizingMaskIntoConstraints = false
+            b.widthAnchor.constraint(equalToConstant: 34).isActive = true
+            b.heightAnchor.constraint(equalToConstant: 34).isActive = true
+        }
+        for v in [thumb, titleLabel, detail, buttons, editButton, close] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(v)
         }
@@ -232,12 +365,10 @@ final class EditCard: NSPanel {
             titleLabel.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
             detail.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
             detail.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 3),
-            detail.trailingAnchor.constraint(lessThanOrEqualTo: textButton.leadingAnchor, constant: -8),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: textButton.leadingAnchor, constant: -8),
-            textButton.trailingAnchor.constraint(equalTo: editButton.leadingAnchor, constant: -6),
-            textButton.centerYAnchor.constraint(equalTo: root.centerYAnchor),
-            textButton.widthAnchor.constraint(equalToConstant: 34),
-            textButton.heightAnchor.constraint(equalToConstant: 34),
+            detail.trailingAnchor.constraint(lessThanOrEqualTo: buttons.leadingAnchor, constant: -8),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: buttons.leadingAnchor, constant: -8),
+            buttons.trailingAnchor.constraint(equalTo: editButton.leadingAnchor, constant: -6),
+            buttons.centerYAnchor.constraint(equalTo: root.centerYAnchor),
             editButton.trailingAnchor.constraint(equalTo: close.leadingAnchor, constant: -4),
             editButton.centerYAnchor.constraint(equalTo: root.centerYAnchor),
             editButton.widthAnchor.constraint(equalToConstant: 74),
@@ -252,13 +383,20 @@ final class EditCard: NSPanel {
 
     override var canBecomeKey: Bool { false }
 
-    func show(image: CGImage, scale: CGFloat, copied: Bool) {
+    func show(image: CGImage, scale: CGFloat, copied: Bool, raw: CGImage? = nil, canStyle: Bool = false) {
         self.image = image
         self.scale = scale
         self.url = nil
+        self.raw = raw ?? image
+        self.canStyle = canStyle
         fileOnly = false
         recognized = nil
+        link = nil
+        linkButton.isHidden = true
+        offered = nil
+        qrButton.isHidden = true
         textButton.isHidden = false
+        styleButton.isHidden = !canStyle
         editButton.isHidden = false
         thumb.image = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
         titleLabel.stringValue = copied ? L.t("COPIED!") : L.t("SNAPPED!")
@@ -275,7 +413,12 @@ final class EditCard: NSPanel {
         self.url = url
         fileOnly = true
         recognized = nil
+        link = nil
+        linkButton.isHidden = true
+        offered = nil
+        qrButton.isHidden = true
         textButton.isHidden = true
+        styleButton.isHidden = true
         editButton.isHidden = false
         thumb.image = thumbnail.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
             ?? NSImage(systemSymbolName: "film", accessibilityDescription: nil)
@@ -294,7 +437,12 @@ final class EditCard: NSPanel {
         url = nil
         fileOnly = false
         recognized = ""
+        link = nil
+        linkButton.isHidden = true
+        offered = nil
+        qrButton.isHidden = true
         textButton.isHidden = true
+        styleButton.isHidden = true
         editButton.isHidden = true
         thumb.image = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
         titleLabel.stringValue = L.t("READING…")
@@ -308,6 +456,7 @@ final class EditCard: NSPanel {
     func showText(_ text: String, lines: Int) {
         recognized = text
         textButton.isHidden = true
+        styleButton.isHidden = true
         editButton.isHidden = text.isEmpty
         editButton.update(title: L.t("Show"), symbol: "eye")
         editButton.toolTip = L.t("See the text and copy just a part")
@@ -318,17 +467,67 @@ final class EditCard: NSPanel {
         if !isVisible { present() } else { restartTimer() }
     }
 
+    /// A QR code was spotted in the capture this card shows: offers Copy QR (and the link button
+    /// for a web link). The screenshot stays on the clipboard until Copy QR is clicked.
+    func offerCode(_ text: String, link: String?, for image: CGImage) {
+        guard image === self.image, isVisible, recognized == nil, !fileOnly else { return }
+        offered = text
+        qrButton.isHidden = false
+        qrButton.toolTip = L.t("Copy what the QR code holds") + "\n" + String(text.prefix(120))
+        self.link = link
+        linkButton.isHidden = link == nil
+        linkButton.toolTip = link
+        detail.stringValue = "▦ " + (text.split(separator: "\n").first.map { String($0) } ?? "")
+        // Room for the new buttons: the card grows to the left, and stays on screen.
+        refit()
+        restartTimer()
+    }
+
+    /// The capture is being searched for a QR code or barcode.
+    func showScanning(image: CGImage, scale: CGFloat) {
+        showReading(image: image, scale: scale)
+        titleLabel.stringValue = L.t("SCANNING…")
+        detail.stringValue = L.t("Looking for a QR code")
+    }
+
+    /// Shows what the QR code (or barcode) holds, already on the clipboard. A web link gets the
+    /// link button; nothing opens without that click.
+    func showCode(_ text: String?, format: String?, link: String?) {
+        showText(text ?? "", lines: 1)
+        if let text {
+            titleLabel.stringValue = format == "QR code" ? L.t("QR CODE COPIED!") : L.t("CODE COPIED!")
+            detail.stringValue = text.split(separator: "\n").first.map { String($0) } ?? ""
+            self.link = link
+            linkButton.isHidden = link == nil
+            linkButton.toolTip = link.map { L.t("Open link") + "\n" + $0 }
+        } else {
+            titleLabel.stringValue = L.t("NO QR CODE FOUND")
+            detail.stringValue = L.t("Select just the code, a bit bigger")
+        }
+        refit()
+    }
+
+    /// The ✨ button finished: the card now holds the styled capture (already on the clipboard).
+    func showStyled(raw: CGImage, styled: CGImage, url: URL?, copied: Bool) {
+        guard raw === self.raw, isVisible, recognized == nil, !fileOnly else { return }
+        image = styled
+        self.url = url
+        thumb.image = NSImage(cgImage: styled, size: NSSize(width: styled.width, height: styled.height))
+        titleLabel.stringValue = copied ? L.t("STYLED & COPIED!") : L.t("STYLED!")
+        detail.stringValue = "\(styled.width) × \(styled.height)" + (url.map { " · " + $0.lastPathComponent } ?? "")
+        restartTimer()
+    }
+
     func setSaved(_ url: URL, for image: CGImage) {
         guard image === self.image, isVisible, recognized == nil else { return }
         self.url = url
-        detail.stringValue = "\(image.width) × \(image.height) · \(url.lastPathComponent)"
+        if offered == nil { detail.stringValue = "\(image.width) × \(image.height) · \(url.lastPathComponent)" }
     }
 
     private func present() {
         titleLabel.textColor = CaptureLook.tag
-        let screen = NSScreen.underMouse
-        let vf = screen.visibleFrame
-        let f = CGRect(x: vf.maxX - frame.width - 14, y: vf.minY + 14, width: frame.width, height: frame.height)
+        anchorScreen = NSScreen.underMouse
+        let f = anchoredFrame()
         setFrame(f.offsetBy(dx: 0, dy: -10), display: false)
         alphaValue = 0
         orderFrontRegardless()
@@ -339,6 +538,30 @@ final class EditCard: NSPanel {
             self.animator().setFrame(f, display: true)
         }
         restartTimer()
+    }
+
+    /// Width the card needs for what it shows now: the fixed parts (thumbnail, a minimum of
+    /// text, Edit, close) plus the visible round buttons. Adding a button later just works.
+    private func neededWidth() -> CGFloat {
+        let fixed: CGFloat = 12 + 88 + 12 + 112 + 8 + 6 + 74 + 4 + 24 + 6   // 112 = room for the text
+        let row = buttonRow?.fittingSize.width ?? 0
+        return max(Self.baseWidth, fixed + row)
+    }
+
+    /// Bottom-right of the card's screen, never wider than that screen and never past its edges.
+    private func anchoredFrame() -> CGRect {
+        let vf = (anchorScreen ?? NSScreen.underMouse).visibleFrame
+        let margin: CGFloat = 14
+        let w = min(neededWidth(), max(0, vf.width - 2 * margin))
+        let h = min(frame.height, max(0, vf.height - 2 * margin))
+        return CGRect(x: max(vf.minX + margin, vf.maxX - w - margin), y: vf.minY + margin, width: w, height: h)
+    }
+
+    /// The content changed (buttons shown or hidden): re-fit and re-anchor the card.
+    private func refit() {
+        guard isVisible else { return }
+        let f = anchoredFrame()
+        if f != frame { setFrame(f, display: true, animate: true) }
     }
 
     private func restartTimer() {

@@ -38,6 +38,9 @@ enum AnnotationRenderer {
         if !constellationDone { drawConstellation(doc.orderedSteps, ctx: ctx) }
     }
 
+    /// Minimal mode: steps are joined by plain thin lines (no glow, dots or little stars).
+    static var plainSteps = false
+
     /// Faint dotted lines from step 1 to 2 to 3…, with a little four-pointed star halfway along each.
     static func drawConstellation(_ steps: [Annotation], ctx: CGContext) {
         guard steps.count > 1 else { return }
@@ -54,6 +57,15 @@ enum AnnotationRenderer {
             let width = max(1.2, (ra + rb) / 16)
             ctx.saveGState()
             ctx.setLineCap(.round)
+            if plainSteps {
+                ctx.setStrokeColor(NSColor.white.withAlphaComponent(0xD0 / 255.0).cgColor)
+                ctx.setLineWidth(width)
+                ctx.move(to: start)
+                ctx.addLine(to: end)
+                ctx.strokePath()
+                ctx.restoreGState()
+                continue
+            }
             ctx.setStrokeColor(NSColor(srgbRed: 0xA9 / 255.0, green: 0xC8 / 255.0, blue: 1, alpha: 0x38 / 255.0).cgColor)
             ctx.setLineWidth(width * 4)
             ctx.move(to: start)

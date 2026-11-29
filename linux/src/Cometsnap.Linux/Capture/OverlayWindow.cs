@@ -92,7 +92,7 @@ internal sealed class OverlaySurface : Control
     private const double LoupeInfoHeight = 48;
     private static readonly double LoupeSize = LoupeCells * LoupeZoom;
 
-    private static readonly IBrush DimBrush = SpaceTheme.WithAlpha(SpaceTheme.Void, 0x8C);
+    private static IBrush DimBrush => SpaceTheme.WithAlpha(SpaceTheme.Void, 0x8C);
     // Capture theme pens, rebuilt when the theme changes (see CaptureLook).
     private static int _penLook = -1;
     private static IPen BorderPen = null!, GlowPen = null!, GuidePen = null!, LoupeFramePen = null!;
@@ -107,7 +107,7 @@ internal sealed class OverlaySurface : Control
         LoupeFramePen = new ImmutablePen(CaptureLook.AccentBrush, 2);
     }
     private static readonly IPen GridPen = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0x30, 0, 0, 0)), 1);
-    private static readonly IPen CenterPen = new ImmutablePen(SpaceTheme.SunBrush, 1.5);
+    private static IPen CenterPen => new ImmutablePen(SpaceTheme.SunBrush, 1.5);
     private static readonly Typeface Ui = new(SpaceTheme.UiFont, FontStyle.Normal, FontWeight.SemiBold);
     private static readonly Typeface Mono = new(new FontFamily("DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, monospace"));
 
@@ -321,6 +321,8 @@ internal sealed class OverlaySurface : Control
             ? T("RECORD: click a window or drag an area · F full screen · Esc cancel")
             : s.Purpose == OverlayPurpose.Text
             ? T("Drag over the text to copy, or click a window · Esc cancel")
+            : s.Purpose == OverlayPurpose.Qr
+            ? T("Drag over the QR code, or click a window · Esc cancel")
             : s.Purpose == OverlayPurpose.Scroll
             ? T("Hold the button and scroll to capture a long page")
             : s.WindowDetection

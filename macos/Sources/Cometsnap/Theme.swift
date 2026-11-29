@@ -4,18 +4,24 @@ import CometsnapCore
 
 /// The "Electric" palette and the Bungee fonts (see assets/BRAND.md).
 enum Theme {
-    static let night = NSColor(hex: 0x07113A)
-    static let surface = NSColor(hex: 0x0F1D57)
-    static let line = NSColor(hex: 0x22348A)
-    static let blue = NSColor(hex: 0x3D6BFF)
-    static let terracotta = NSColor(hex: 0xE2553A)
-    static let flame = NSColor(hex: 0xF09625)
-    static let yellow = NSColor(hex: 0xFFD60A)
+    /// Minimal mode: a neutral graphite palette and the system font instead of the space look.
+    /// Windows built after a switch pick up the new colors.
+    static var minimal = false
+
+    static var night: NSColor { minimal ? NSColor(hex: 0x14161A) : NSColor(hex: 0x07113A) }
+    static var surface: NSColor { minimal ? NSColor(hex: 0x1E2126) : NSColor(hex: 0x0F1D57) }
+    static var line: NSColor { minimal ? NSColor(hex: 0x343840) : NSColor(hex: 0x22348A) }
+    static var blue: NSColor { minimal ? NSColor(hex: 0x4A8CFF) : NSColor(hex: 0x3D6BFF) }
+    static var terracotta: NSColor { minimal ? NSColor(hex: 0x3A7BF0) : NSColor(hex: 0xE2553A) }
+    static var flame: NSColor { minimal ? NSColor(hex: 0x6EA4FF) : NSColor(hex: 0xF09625) }
+    static var yellow: NSColor { minimal ? NSColor(hex: 0xF2F3F5) : NSColor(hex: 0xFFD60A) }
     static let rock = NSColor(hex: 0x5E4C4A)
-    static let text = NSColor.white
-    static let muted = NSColor(hex: 0xA9B6F0)
+    static var text: NSColor { minimal ? NSColor(hex: 0xF2F3F5) : .white }
+    static var muted: NSColor { minimal ? NSColor(hex: 0x9CA3AE) : NSColor(hex: 0xA9B6F0) }
     static let recordRed = NSColor(hex: 0xE5484D)
-    static let hover = NSColor(hex: 0x1A2A70)
+    static var hover: NSColor { minimal ? NSColor(hex: 0x2A2E35) : NSColor(hex: 0x1A2A70) }
+    /// The neon outline of the comet (Minimal mode menu bar icon and panel mark).
+    static let neon = NSColor(hex: 0x2EE6FF)
 
     private static var fontsRegistered = false
 
@@ -32,12 +38,14 @@ enum Theme {
 
     /// Bungee Shade, for big titles only (28 pt and up).
     static func display(_ size: CGFloat) -> NSFont {
-        NSFont(name: "BungeeShade-Regular", size: size) ?? NSFont.systemFont(ofSize: size, weight: .black)
+        if minimal { return NSFont.systemFont(ofSize: size, weight: .semibold) }
+        return NSFont(name: "BungeeShade-Regular", size: size) ?? NSFont.systemFont(ofSize: size, weight: .black)
     }
 
     /// Bungee, the solid sibling, for small headings and labels.
     static func heading(_ size: CGFloat) -> NSFont {
-        NSFont(name: "Bungee-Regular", size: size) ?? NSFont.systemFont(ofSize: size, weight: .heavy)
+        if minimal { return NSFont.systemFont(ofSize: size, weight: .semibold) }
+        return NSFont(name: "Bungee-Regular", size: size) ?? NSFont.systemFont(ofSize: size, weight: .heavy)
     }
 
     static func ui(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
@@ -58,7 +66,39 @@ enum Theme {
     }
 
     /// Menu bar icon, 18 pt, from the hand-tuned 20/40 px PNGs.
-    static var menuBarIcon: NSImage { SeasonalArt.decorate(plainMenuBarIcon) }
+    static var menuBarIcon: NSImage { minimal ? neonComet(size: 18) : SeasonalArt.decorate(plainMenuBarIcon) }
+
+    /// Minimal mode's logo: the comet as a thin neon outline (a round rock and its cone of a tail),
+    /// drawn in 64×64 coordinates with y going down. Thicker lines at small sizes.
+    static func neonComet(size: CGFloat) -> NSImage {
+        NSImage(size: NSSize(width: size, height: size), flipped: true) { rect in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            let k = rect.width / 64
+            ctx.scaleBy(x: k, y: k)
+            // Rock: center (24, 40), radius 12. Tail tip: (56, 8). The tail's two sides touch the rock.
+            let outline = CGMutablePath()
+            outline.move(to: CGPoint(x: 18.07, y: 29.57))
+            outline.addLine(to: CGPoint(x: 56, y: 8))
+            outline.addLine(to: CGPoint(x: 34.43, y: 45.93))
+            outline.addArc(center: CGPoint(x: 24, y: 40), radius: 12, startAngle: 29.6 * .pi / 180, endAngle: 240.4 * .pi / 180, clockwise: false)
+            outline.closeSubpath()
+            let line = max(4.5, 72 / rect.width)
+            ctx.setLineJoin(.round)
+            ctx.setStrokeColor(neon.withAlphaComponent(0.32).cgColor)
+            ctx.setLineWidth(line * 2.4)
+            ctx.addPath(outline)
+            ctx.strokePath()
+            ctx.setStrokeColor(neon.cgColor)
+            ctx.setLineWidth(line)
+            ctx.addPath(outline)
+            ctx.strokePath()
+            if rect.width >= 24 {
+                ctx.setLineWidth(line * 0.6)
+                ctx.strokeEllipse(in: CGRect(x: 18.5, y: 36.5, width: 7, height: 7))
+            }
+            return true
+        }
+    }
 
     private static var plainMenuBarIcon: NSImage {
         let img = NSImage(size: NSSize(width: 18, height: 18))
