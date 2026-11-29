@@ -20,6 +20,7 @@ public static class Program
           --edit FILE         open an image in the editor
           --settings          open the settings
           --style-studio      open the Style studio
+          --qr-maker          open the QR code maker
           --background        start silently in the tray (used at login)
           --quit              quit the running Cometsnap
         """;

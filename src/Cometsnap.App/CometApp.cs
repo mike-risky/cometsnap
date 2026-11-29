@@ -331,6 +331,21 @@ public sealed class CometApp : Application
         _styleStudio.Activate();
     }
 
+    private QrMakerWindow? _qrMaker;
+
+    /// <summary>The QR code maker (one at a time).</summary>
+    public void OpenQrMaker()
+    {
+        if (_qrMaker is null)
+        {
+            _qrMaker = new QrMakerWindow(this);
+            _qrMaker.Closed += (_, _) => _qrMaker = null;
+            _qrMaker.Show();
+        }
+        if (_qrMaker.WindowState == WindowState.Minimized) _qrMaker.WindowState = WindowState.Normal;
+        _qrMaker.Activate();
+    }
+
     /// <summary>Moves new captures to another folder ("" = the default) and reloads the recent list.</summary>
     public void SetCapturesFolder(string folder)
     {

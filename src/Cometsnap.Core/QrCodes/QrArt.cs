@@ -495,6 +495,21 @@ public static class QrArt
         }
     }
 
+    /// <summary>
+    /// The logo picture as it goes into an SVG: at most <paramref name="max"/> pixels, and white
+    /// (shape kept) when the design recolors it, so it can serve as a mask.
+    /// </summary>
+    public static QrLogoPixels LogoForSvg(QrDesign design, QrLogoPixels logo, int max = 512)
+    {
+        var k = Math.Min(1.0, (double)max / Math.Max(logo.Width, logo.Height));
+        var w = Math.Max(1, (int)Math.Round(logo.Width * k));
+        var h = Math.Max(1, (int)Math.Round(logo.Height * k));
+        var px = k < 1 ? Resample(logo.Bgra, logo.Width, logo.Height, w, h) : (byte[])logo.Bgra.Clone();
+        if (design.Normalized().LogoColorMode != "original")
+            for (var i = 0; i < px.Length; i += 4) px[i] = px[i + 1] = px[i + 2] = 255;
+        return new QrLogoPixels(px, w, h);
+    }
+
     /// <summary>A w x h picture fitted (aspect kept) and centered in a box.</summary>
     public static (double X, double Y, double W, double H) Fit(int w, int h, double bx, double by, double bw, double bh)
     {
@@ -690,7 +705,18 @@ public static class QrArt
             }
             else if (logo.PngBase64 is { Length: > 0 } png)
             {
-                sb.Append($"<image x=\"{N(fx)}\" y=\"{N(fy)}\" width=\"{N(fw)}\" height=\"{N(fh)}\" preserveAspectRatio=\"xMidYMid meet\" href=\"data:image/png;base64,{png}\" xlink:href=\"data:image/png;base64,{png}\"/>\n");
+                var image = $"<image x=\"{N(fx)}\" y=\"{N(fy)}\" width=\"{N(fw)}\" height=\"{N(fh)}\" preserveAspectRatio=\"xMidYMid meet\" href=\"data:image/png;base64,{png}\" xlink:href=\"data:image/png;base64,{png}\"/>";
+                if (d.LogoColorMode == "original")
+                {
+                    sb.Append(image).Append('\n');
+                }
+                else
+                {
+                    // Recolored: the picture (made white, see LogoForSvg) is a mask over the color or the code's gradient.
+                    var color = d.LogoColorMode == "color" ? StyleColors.Normalize(d.LogoColor, "#000000") : fill;
+                    sb.Append($"<mask id=\"qrLogo\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"{N(w)}\" height=\"{N(h)}\">{image}</mask>\n");
+                    sb.Append($"<rect x=\"{N(fx)}\" y=\"{N(fy)}\" width=\"{N(fw)}\" height=\"{N(fh)}\" fill=\"{color}\" mask=\"url(#qrLogo)\"/>\n");
+                }
             }
         }
 

@@ -70,6 +70,15 @@ public sealed class AppSettings
     /// <summary>Show a ✨ Style button on the Copied card, to style just that capture.</summary>
     public bool StylePerShot { get; set; } = true;
 
+    /// <summary>The QR code maker's look (shapes, colors, logo, frame), kept for next time.</summary>
+    public Cometsnap.Core.QrCodes.QrDesign QrDesign { get; set; } = new();
+
+    /// <summary>What the QR code maker last encoded (a link, a Wi-Fi network...).</summary>
+    public Cometsnap.Core.QrCodes.QrContent QrContent { get; set; } = new();
+
+    /// <summary>Width in pixels of saved and copied QR codes.</summary>
+    public int QrExportSize { get; set; } = 1024;
+
     public LoupeCorner LoupeCorner { get; set; } = LoupeCorner.BottomLeft;
     public bool WindowDetection { get; set; } = true;
 

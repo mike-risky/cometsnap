@@ -100,6 +100,7 @@ public sealed class QrDesign
         d.LogoFile ??= "";
         d.LogoSize = Math.Clamp(d.LogoSize, 10, 30);
         d.LogoColorMode = Pick(d.LogoColorMode, ["original", "color", "match"], "original");
+        if (d.LogoKind == "icon" && d.LogoColorMode == "original") d.LogoColorMode = "match"; // icons are shapes: they take a color
         d.LogoColor = StyleColors.Normalize(d.LogoColor, d.Color);
         d.LogoPlate = Pick(d.LogoPlate, ["none", "square", "rounded", "circle"], "none");
         d.LogoPadding = Math.Clamp(d.LogoPadding, 0, 40);

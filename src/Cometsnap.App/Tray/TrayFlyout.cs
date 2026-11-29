@@ -87,7 +87,9 @@ public sealed class TrayFlyout : Window
         _sky = header as SpaceHeader;
 
         // ---- big capture buttons
-        var buttons = new UniformGrid { Columns = 4, Margin = new Thickness(12, 0, 12, 10) };
+        // Five buttons: the main capture gets a wider one, so "Region / Window" never wraps.
+        var buttons = new Grid { Margin = new Thickness(12, 0, 12, 10) };
+        foreach (var w in new[] { 1.35, 1, 1, 1, 1 }) buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w, GridUnitType.Star) });
         buttons.Children.Add(BigButton(L.T("Region / Window"), "M2,5 V2 H5 M11,2 H14 V5 M14,11 V14 H11 M5,14 H2 V11", primary: true,
             () => HideThen(_app.Capture.StartRegion)));
         buttons.Children.Add(BigButton(L.T("Fullscreen"), "M2,3 H14 V11 H2 Z M6,14 H10", primary: false,
@@ -103,6 +105,11 @@ public sealed class TrayFlyout : Window
         record.ContextMenu = RecordMenu();
         record.ToolTip = L.T("Click: record a video of an area · Right-click: fullscreen or GIF");
         buttons.Children.Add(record);
+        // QR code: opens the QR code maker (styles, logo, PNG and SVG).
+        var qr = BigButton(L.T("QR code"), QrIcon, primary: false, () => HideThen(_app.OpenQrMaker));
+        qr.ToolTip = L.T("Make a QR code: a link, Wi-Fi, a contact… with your colors and logo");
+        buttons.Children.Add(qr);
+        for (var i = 0; i < buttons.Children.Count; i++) Grid.SetColumn(buttons.Children[i], i);
 
         // ---- search
         _search = new TextBox
@@ -848,6 +855,9 @@ public sealed class TrayFlyout : Window
     }
 
     // ------------------------------------------------------------------ building blocks
+
+    /// <summary>A little QR code: three eyes and a few dots.</summary>
+    internal const string QrIcon = "M2,2 H6 V6 H2 Z M10,2 H14 V6 H10 Z M2,10 H6 V14 H2 Z M10,10 H11 M13.5,10 H14 V11 M10,13.5 V14 H11.5 M13.5,13.5 H14 V14";
 
     private static Border BigButton(string label, string icon, bool primary, Action click)
     {
