@@ -78,6 +78,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         settings = AppSettings.load(from: paths.settingsFile)
         CaptureLook.use(settings.captureTheme)
         L.use(settings.language)
+        useMinimalLook(settings.minimalMode)
         Theme.registerFonts()
         NSApp.appearance = NSAppearance(named: .darkAqua)
         if MoveToApplications.offerIfNeeded() { return }
@@ -182,6 +183,25 @@ final class AppController: NSObject, NSApplicationDelegate {
     func languageChanged() {
         L.use(settings.language)
         Log.info("language: \(L.language)")
+        rebuildShell()
+    }
+
+    /// Minimal mode on or off, right away: plain colors, fonts and wording, no animations or
+    /// celebrations, and the neon outline in the menu bar. Open editors keep their look until they close.
+    func minimalChanged() {
+        useMinimalLook(settings.minimalMode)
+        Log.info("minimal mode: \(settings.minimalMode)")
+        rebuildShell()
+    }
+
+    private func useMinimalLook(_ on: Bool) {
+        L.plain = on
+        Theme.minimal = on
+        AnnotationRenderer.plainSteps = on
+    }
+
+    /// Rebuilds the panel, the Copied card and Settings (after a language or look change).
+    private func rebuildShell() {
         flyout.hide()
         flyout = FlyoutPanel(app: self)
         editCard.orderOut(nil)
@@ -242,7 +262,7 @@ final class AppController: NSObject, NSApplicationDelegate {
                 Log.info("ocr: \(outcome.lines) lines, \(outcome.text.count) characters")
                 if outcome.found { Clipboard.copyText(outcome.text) }
                 if let card { card.showText(outcome.text, lines: outcome.lines) }
-                if outcome.found, let rect, self.settings.cometAnimation {
+                if outcome.found, let rect, self.settings.cometAnimation, self.settings.playful {
                     CometFlight.fly(from: rect, to: self.statusItem.buttonFrame, image: image)
                 }
             } catch {
@@ -273,7 +293,7 @@ final class AppController: NSObject, NSApplicationDelegate {
                 } else if let text {
                     Log.info("qr copied: \(text.prefix(40))")
                 }
-                if text != nil, let rect, self.settings.cometAnimation {
+                if text != nil, let rect, self.settings.cometAnimation, self.settings.playful {
                     CometFlight.fly(from: rect, to: self.statusItem.buttonFrame, image: image)
                 }
             } catch {
@@ -314,7 +334,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     func countSnap() {
         var event: SnapEvent?
         update { event = SnapMilestones.record(&$0, now: Date()) }
-        guard settings.celebrations, let event else { return }
+        guard settings.celebrations, settings.playful, let event else { return }
         var delay: TimeInterval = 0.9 // after the comet has landed
         if let month = event.finishedMonth {
             let n = SnapMilestones.formatted(month.count)
@@ -344,6 +364,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     /// ↑ ↑ ↓ ↓ ← → ← → B A in the menu bar panel.
     func meteorShowerEasterEgg() {
         guard !capture.isBusy else { return }
+        guard settings.playful else { return }
         Log.info("Konami code: meteor shower")
         let vf = NSScreen.underMouse.visibleFrame
         MeteorShower.play(over: vf, meteors: 70, duration: 3.6, title: "☄ " + L.t("METEOR SHOWER") + " ☄",

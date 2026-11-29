@@ -49,8 +49,20 @@ public enum L {
         }
     }
 
+    /// Minimal mode: the playful, spacey texts ("Mission control", "Constellation"…) are swapped
+    /// for plain wording (see PlainStrings), and the comet emoji goes.
+    public static var plain = false
+
     /// Translates a text.
     public static func t(_ english: String) -> String {
+        if plain {
+            if let p = PlainStrings.get(english, language) { return p }
+            return translated(english).replacingOccurrences(of: " ☄️", with: "").replacingOccurrences(of: "☄️", with: "")
+        }
+        return translated(english)
+    }
+
+    private static func translated(_ english: String) -> String {
         if let t = table?[english], !t.isEmpty { return t }
         return english
     }

@@ -1034,7 +1034,7 @@ final class TrimWindow: NSWindow, NSWindowDelegate {
     }
 
     private func flyHome() {
-        guard app.settings.cometAnimation else { return }
+        guard app.settings.cometAnimation, app.settings.playful else { return }
         CometFlight.fly(from: frame, to: app.statusItem.buttonFrame, image: nil)
     }
 

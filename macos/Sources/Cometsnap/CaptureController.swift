@@ -141,7 +141,7 @@ final class CaptureController {
         let image = settings.styleOnExport ? styled() : raw
         if settings.copyToClipboard { Clipboard.copy(copyImage, scale: scale) }
         if settings.playSound { Sound.snap() }
-        if settings.cometAnimation { CometFlight.fly(from: rect, to: app.statusItem.buttonFrame, image: image) }
+        if settings.cometAnimation, settings.playful { CometFlight.fly(from: rect, to: app.statusItem.buttonFrame, image: image) }
         let card = settings.showEditCard ? app.editCard : nil
         let saving = settings.askWhereToSave || settings.saveEveryCapture
         // ✨ has nothing to add when both the copy and the file are styled already.

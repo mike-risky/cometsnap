@@ -291,7 +291,7 @@ final class UpdateCard: NSPanel {
         titleLabel.stringValue = L.f("Cometsnap {0} is here", version.description).uppercased(with: L.locale)
         notesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for line in notes.isEmpty ? [L.t("Fixes and improvements.")] : notes {
-            let star = NSTextField(labelWithString: "✦")
+            let star = NSTextField(labelWithString: Theme.minimal ? "•" : "✦")
             star.textColor = CaptureLook.accent
             star.font = Theme.ui(11)
             let text = NSTextField(wrappingLabelWithString: line)

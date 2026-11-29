@@ -62,13 +62,15 @@ final class FlyoutPanel: NSPanel, NSSearchFieldDelegate {
         root.layer?.borderWidth = 1
         contentView = root
 
+        // Minimal mode has no night-sky header: a tiny neon comet sits in the footer instead.
+        let minimal = Theme.minimal
         header.frame = CGRect(x: 0, y: 0, width: W, height: 74)
-        root.addSubview(header)
+        if !minimal { root.addSubview(header) }
 
         // Big capture buttons.
         let pad: CGFloat = 14, gap: CGFloat = 8
         let bw = (W - pad * 2 - gap * 3) / 4
-        let y0: CGFloat = 84
+        let y0: CGFloat = minimal ? 14 : 84
         let keys = app.hotkeyDisplay
         let region = SpaceButton(title: L.t("Region / Window"), symbol: "viewfinder", fill: Theme.terracotta, vertical: true, fontSize: 11,
                                  tip: L.f("Capture a region or a window ({0})", keys.capture))
@@ -115,7 +117,7 @@ final class FlyoutPanel: NSPanel, NSSearchFieldDelegate {
         grid.frame = CGRect(x: 0, y: 0, width: W, height: 10)
         root.addSubview(scroll)
 
-        empty.stringValue = L.t("No captures yet.") + "\n" + L.f("Press {0} and grab something!", keys.capture) + " ☄️"
+        empty.stringValue = L.t("No captures yet.") + "\n" + L.f("Press {0} and grab something!", keys.capture) + (minimal ? "" : " ☄️")
         empty.alignment = .center
         empty.textColor = Theme.muted
         empty.font = Theme.ui(14)
@@ -141,6 +143,22 @@ final class FlyoutPanel: NSPanel, NSSearchFieldDelegate {
         quit.setFrameOrigin(CGPoint(x: W - pad - quit.frame.width, y: fy))
         settings.setFrameOrigin(CGPoint(x: quit.frame.minX - 16 - settings.frame.width, y: fy))
         for v in [folder, status, settings, quit] as [NSView] { root.addSubview(v) }
+        if minimal {
+            // A very small neon outline of the comet and "cometsnap", written small.
+            let word = NSTextField(labelWithString: "cometsnap")
+            word.font = Theme.ui(10)
+            word.textColor = Theme.muted
+            word.sizeToFit()
+            let wordX = settings.frame.minX - 16 - word.frame.width
+            word.setFrameOrigin(CGPoint(x: wordX, y: fy + 1))
+            let mark = NSImageView(image: Theme.neonComet(size: 13))
+            mark.frame = CGRect(x: wordX - 17, y: fy + 1, width: 13, height: 13)
+            mark.wantsLayer = true
+            mark.shadow = { let sh = NSShadow(); sh.shadowColor = Theme.neon.withAlphaComponent(0.8); sh.shadowBlurRadius = 4; sh.shadowOffset = .zero; return sh }()
+            root.addSubview(mark)
+            root.addSubview(word)
+            status.frame.size.width = max(60, mark.frame.minX - 8 - status.frame.minX)
+        }
 
         // Shown instead of "Open folder" and the count while several captures are picked.
         selectionText.font = Theme.ui(11, .semibold)
@@ -319,7 +337,7 @@ final class FlyoutPanel: NSPanel, NSSearchFieldDelegate {
             ctx.duration = 0.14
             self.animator().alphaValue = 1
         }
-        header.start()
+        if header.superview != nil { header.start() }
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             self?.hide()
         }
@@ -328,7 +346,7 @@ final class FlyoutPanel: NSPanel, NSSearchFieldDelegate {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, event.window === self else { return event }
             if self.selectionKey(event) { return nil }
-            if self.konami.feed(FlyoutPanel.konamiKey(event)) {
+            if self.app.settings.playful, self.konami.feed(FlyoutPanel.konamiKey(event)) {
                 self.hide()
                 self.app.meteorShowerEasterEgg()
             }
