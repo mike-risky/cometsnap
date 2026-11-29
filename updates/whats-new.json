@@ -1,6 +1,33 @@
 {
   "//": "Short lines for the in-app 'Cometsnap X is here' card, in all 8 languages, newest first. 'latest' is what the next release adds: rename it to the version number (e.g. \"1.4.0\") when you tag the release, together with CHANGELOG.md, and start a new empty 'latest'. At most 2 or 3 short lines per version.",
-  "latest": {
+  "latest": {},
+  "1.6.0": {
+    "en": [
+      "QR code maker: a new button in the tray makes styled QR codes (link, Wi-Fi, contact…) with your colors and logo, saved as PNG or SVG."
+    ],
+    "fr": [
+      "Créateur de codes QR : un nouveau bouton dans la barre des tâches crée des codes QR stylés (lien, Wi-Fi, contact…) à vos couleurs et avec votre logo, en PNG ou SVG."
+    ],
+    "de": [
+      "QR-Code-Generator: Ein neuer Knopf im Tray erstellt gestaltete QR-Codes (Link, WLAN, Kontakt…) in deinen Farben und mit deinem Logo, als PNG oder SVG."
+    ],
+    "it": [
+      "Crea codici QR: un nuovo pulsante nella barra crea codici QR con stile (link, Wi-Fi, contatto…) con i tuoi colori e il tuo logo, in PNG o SVG."
+    ],
+    "es": [
+      "Creador de códigos QR: un nuevo botón en la bandeja crea códigos QR con estilo (enlace, Wi-Fi, contacto…) con tus colores y tu logo, en PNG o SVG."
+    ],
+    "pt": [
+      "Criador de códigos QR: um novo botão na bandeja cria códigos QR estilosos (link, Wi-Fi, contato…) com suas cores e seu logo, em PNG ou SVG."
+    ],
+    "zh": [
+      "二维码生成器：托盘中的新按钮可制作带你的颜色和 Logo 的个性二维码（链接、Wi-Fi、联系人…），保存为 PNG 或 SVG。"
+    ],
+    "hi": [
+      "QR कोड मेकर: ट्रे का नया बटन आपके रंगों और लोगो के साथ स्टाइलिश QR कोड (लिंक, Wi-Fi, संपर्क…) बनाता है, PNG या SVG में।"
+    ]
+  },
+  "1.5.0": {
     "en": [
       "Minimal mode: a clean, neutral look without the space theme, switched on in Settings."
     ],
