@@ -93,11 +93,11 @@ final class FlyoutPanel: NSPanel, NSSearchFieldDelegate {
         let qr = SpaceButton(title: L.t("QR code"), symbol: "qrcode", vertical: true, fontSize: 11,
                              tip: L.t("Make a QR code: a link, Wi-Fi, a contact… with your colors and logo"))
         qr.onClick = { [weak self] in self?.app.showQrMaker() }
-        var x = pad
+        var bx = pad
         for (i, b) in [region, full, delayed, record, qr].enumerated() {
             let bw = unit * (i == 0 ? 1.35 : 1)
-            b.frame = CGRect(x: x, y: y0, width: bw, height: 66)
-            x += bw + gap
+            b.frame = CGRect(x: bx, y: y0, width: bw, height: 66)
+            bx += bw + gap
             root.addSubview(b)
         }
 
