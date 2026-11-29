@@ -9,7 +9,10 @@ Changes merged after the last release show up under "Latest build" first: they a
 
 ## Latest build
 
-Nothing new since v1.4.0 yet.
+### Better
+- **Credits for the open source parts.** Every download now carries THIRD-PARTY-NOTICES.txt, which names each
+  open source library and font Cometsnap is built with, with its full license. You'll find it next to Cometsnap.exe
+  after Setup, inside the Mac app and in the Linux AppImage and .deb, and the About box points to it.
 
 ## v1.4.0 — 28 November 2026
 
