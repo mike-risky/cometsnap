@@ -18,6 +18,10 @@ All builds (Windows, macOS, Linux)
   - Bungee and Bungee Shade fonts ........ SIL Open Font License 1.1
       Copyright 2023 The Bungee Project Authors
       https://github.com/djrrb/Bungee
+  - Material Design Icons 7.4.47 (the built-in logos of the QR code
+    maker, 28 icon shapes copied into the app) ... Apache License 2.0
+      Copyright (c) 2014 Austin Andrews and the Pictogrammers contributors
+      https://github.com/Templarian/MaterialDesign
 
 Windows (Setup and portable Cometsnap.exe)
   - ZXing.Net 0.16.11 (QR codes) .......... Apache License 2.0
@@ -40,8 +44,8 @@ Windows (Setup and portable Cometsnap.exe)
   - The installer is made with Inno Setup (https://jrsoftware.org/isinfo.php).
 
 macOS (Cometsnap.app)
-  - Only the Bungee fonts above. Everything else uses Apple's system
-    frameworks.
+  - Only the Bungee fonts and Material Design Icons above. Everything else
+    uses Apple's system frameworks.
 
 Linux (AppImage and .deb)
   - Avalonia 11.3.20 and its packages (Avalonia.Desktop, Avalonia.Themes.Fluent,
@@ -135,7 +139,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-APACHE LICENSE 2.0: ZXing.Net
+APACHE LICENSE 2.0: ZXing.Net, Material Design Icons
 ==============================================================================
 
 ZXing.Net
@@ -144,6 +148,18 @@ A port of ZXing ("Zebra Crossing"), Copyright (C) 2007 ZXing authors.
 https://github.com/micjahn/ZXing.Net
 
 Cometsnap uses ZXing.Net unmodified, as the published NuGet package.
+
+Material Design Icons (Pictogrammers), version 7.4.47
+Copyright (c) 2014 Austin Andrews (http://materialdesignicons.com/)
+https://github.com/Templarian/MaterialDesign
+
+Cometsnap includes 28 of its icon shapes (link, web, wifi, email, phone,
+whatsapp, chat, location, heart, star, play, music, camera, shop, calendar,
+person, ticket, gift, coffee, food, home, rocket, instagram, youtube, linkedin,
+facebook, github, spotify) as the built-in logos of the QR code maker. The
+shapes were converted to plain absolute path commands; they are otherwise
+unchanged. Brand icons are trademarks of their owners and are offered only so
+people can point to their own pages.
 
 Apache License
                            Version 2.0, January 2004
