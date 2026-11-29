@@ -44,6 +44,10 @@ public struct AppSettings: Codable, Equatable {
     public var styleOnExport = false
     /// A ✨ Style button on the Copied card styles just that capture.
     public var stylePerShot = true
+    /// The QR code maker: the look, what's in the code, and the PNG size.
+    public var qrDesign = QrDesign()
+    public var qrContent = QrContent()
+    public var qrExportSize = 1024
     /// Save each capture in the captures folder (the clipboard copy is separate).
     public var saveEveryCapture = true
     /// Name of each saved capture, with {date}, {time}… tokens; "/" makes subfolders (see FileNamePattern).
@@ -66,7 +70,8 @@ public struct AppSettings: Codable, Equatable {
              takeOverSystemShortcut, firstRunDone, recordSystemAudio, gifFramesPerSecond, videoFramesPerSecond,
              celebrations, seasonalLooks, constellationSteps, snapCount, snapMonth, snapMonthCount, snapCountSeeded, language, captureTheme,
              saveEveryCapture, fileNamePattern, imageFormat, askWhereToSave, openEditorAfterCapture, nameCounter, hotkeys,
-             snapStyle, styleOnCopy, styleOnExport, stylePerShot, detectQrCodes, minimalMode
+             snapStyle, styleOnCopy, styleOnExport, stylePerShot, detectQrCodes, minimalMode,
+             qrDesign, qrContent, qrExportSize
     }
 
     public init(from decoder: Decoder) throws {
@@ -107,6 +112,9 @@ public struct AppSettings: Codable, Equatable {
         styleOnCopy = (try? c.decodeIfPresent(Bool.self, forKey: .styleOnCopy)) ?? d.styleOnCopy
         styleOnExport = (try? c.decodeIfPresent(Bool.self, forKey: .styleOnExport)) ?? d.styleOnExport
         stylePerShot = (try? c.decodeIfPresent(Bool.self, forKey: .stylePerShot)) ?? d.stylePerShot
+        qrDesign = ((try? c.decodeIfPresent(QrDesign.self, forKey: .qrDesign)) ?? nil) ?? d.qrDesign
+        qrContent = ((try? c.decodeIfPresent(QrContent.self, forKey: .qrContent)) ?? nil) ?? d.qrContent
+        qrExportSize = min(4096, max(256, (try? c.decodeIfPresent(Int.self, forKey: .qrExportSize)) ?? d.qrExportSize))
         hotkeys = ((try? c.decodeIfPresent([String: HotkeySpec].self, forKey: .hotkeys)) ?? nil) ?? [:]
     }
 
