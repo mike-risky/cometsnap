@@ -247,3 +247,6 @@ by the user or the person installing or operating it. See [PRIVACY.md](PRIVACY.m
 ## License
 
 [MIT](LICENSE) © Michael Solioz
+
+Cometsnap is built with open source libraries and fonts that keep their own licenses. They are all credited,
+with their full license texts, in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which also ships with every download.

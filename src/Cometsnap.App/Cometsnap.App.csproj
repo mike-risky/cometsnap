@@ -57,6 +57,9 @@
     <Resource Include="..\..\assets\snap.wav" Link="Assets\snap.wav" />
     <Resource Include="..\..\assets\fonts\BungeeShade-Regular.ttf" Link="Assets\Fonts\BungeeShade-Regular.ttf" />
     <Resource Include="..\..\assets\fonts\Bungee-Regular.ttf" Link="Assets\Fonts\Bungee-Regular.ttf" />
+    <!-- The licenses travel inside the exe too, so the portable single file carries them. -->
+    <EmbeddedResource Include="..\..\LICENSE" Link="Legal\LICENSE.txt" LogicalName="Cometsnap.LICENSE.txt" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.txt" Link="Legal\THIRD-PARTY-NOTICES.txt" LogicalName="Cometsnap.THIRD-PARTY-NOTICES.txt" />
   </ItemGroup>
 
 </Project>

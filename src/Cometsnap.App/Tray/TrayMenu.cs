@@ -183,6 +183,6 @@ public sealed class TrayMenu
 
     private static void ShowAbout() =>
         MessageBox.Show(
-            $"Cometsnap {CometApp.Version}\n\n" + L.T("A free, fun and snappy screenshot tool for Windows.") + "\n" + L.T("Open source (MIT).") + " github.com/mike-risky/cometsnap",
+            $"Cometsnap {CometApp.Version}\n\n" + L.T("A free, fun and snappy screenshot tool for Windows.") + "\n" + L.T("Open source (MIT).") + " github.com/mike-risky/cometsnap\n\n" + L.T("Open source parts it uses are credited in THIRD-PARTY-NOTICES.txt."),
             L.T("About Cometsnap"), MessageBoxButton.OK, MessageBoxImage.Information);
 }
