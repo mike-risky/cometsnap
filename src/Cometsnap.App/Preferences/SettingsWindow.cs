@@ -60,13 +60,16 @@ public sealed class SettingsWindow : Window
     {
         var offset = _scroll?.VerticalOffset ?? 0;
         Title = L.T("Cometsnap settings");
+        Background = SpaceTheme.VoidBrush; // Minimal mode switches the palette
+        Foreground = SpaceTheme.StarWhiteBrush;
 
         var stack = new StackPanel { Margin = new Thickness(28, 22, 28, 28) };
 
         // ---- header
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         var logo = new Image { Width = 44, Height = 44, Margin = new Thickness(0, 0, 14, 0) };
-        try { logo.Source = new BitmapImage(new Uri("pack://application:,,,/Assets/cometsnap-256.png")); }
+        if (S.MinimalMode) { logo.Source = NeonComet.Image(); logo.Width = logo.Height = 30; }
+        else try { logo.Source = new BitmapImage(new Uri("pack://application:,,,/Assets/cometsnap-256.png")); }
         catch { logo.Visibility = Visibility.Collapsed; }
         header.Children.Add(logo);
         var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -79,18 +82,26 @@ public sealed class SettingsWindow : Window
         Section(stack, L.T("General"));
         stack.Children.Add(Label(L.T("Language")));
         stack.Children.Add(LanguageChips());
+        stack.Children.Add(Switch(L.T("Minimal mode"), L.T("A clean, plain look: no space theme, animations or celebrations. Every feature stays."), S.MinimalMode, v =>
+        {
+            _app.SetMinimalMode(v);
+            Dispatcher.BeginInvoke(() => Build()); // after this click: the whole window in the new look
+        }));
         stack.Children.Add(Switch(L.T("Start with Windows"), L.T("So Print Screen always works, right after you log in."), S.StartWithWindows, v =>
         {
             S.StartWithWindows = v;
             _app.ApplyStartWithWindows(userAsked: true);
         }));
         stack.Children.Add(Switch(L.T("Sound on capture"), L.T("A soft click when a capture lands."), S.PlaySounds, v => S.PlaySounds = v));
-        stack.Children.Add(Switch(L.T("Little celebrations (snap milestones)"), L.T("A tiny meteor shower on round numbers, and a monthly recap."), S.Celebrations, v => S.Celebrations = v));
-        stack.Children.Add(Switch(L.T("Seasonal looks (snowy December, Halloween pumpkin)"), L.T("The comet dresses up for the season."), S.SeasonalSkins, v =>
+        if (S.Playful)
         {
-            S.SeasonalSkins = v;
-            _app.ApplySeason();
-        }));
+            stack.Children.Add(Switch(L.T("Little celebrations (snap milestones)"), L.T("A tiny meteor shower on round numbers, and a monthly recap."), S.Celebrations, v => S.Celebrations = v));
+            stack.Children.Add(Switch(L.T("Seasonal looks (snowy December, Halloween pumpkin)"), L.T("The comet dresses up for the season."), S.SeasonalSkins, v =>
+            {
+                S.SeasonalSkins = v;
+                _app.ApplySeason();
+            }));
+        }
 
         // ---- capturing
         Section(stack, L.T("Capturing"));
@@ -104,7 +115,8 @@ public sealed class SettingsWindow : Window
         stack.Children.Add(Switch(L.T("Instant capture (no toolbar)"), L.T("The capture is taken the moment you release the mouse."), S.InstantCapture, v => S.InstantCapture = v));
         stack.Children.Add(Switch(L.T("Show the Edit card after a capture"), L.T("A small card in the corner to edit or drag the capture."), S.ShowEditCard, v => S.ShowEditCard = v));
         stack.Children.Add(Switch(L.T("Spot QR codes in captures"), L.T("The Copied card offers to copy a QR code's content or open its link. The screenshot stays on the clipboard."), S.DetectQrCodes, v => S.DetectQrCodes = v));
-        stack.Children.Add(Switch(L.T("Comet animation"), L.T("The comet flies your capture into the tray."), S.ShowCometAnimation, v => S.ShowCometAnimation = v));
+        if (S.Playful)
+            stack.Children.Add(Switch(L.T("Comet animation"), L.T("The comet flies your capture into the tray."), S.ShowCometAnimation, v => S.ShowCometAnimation = v));
         stack.Children.Add(Switch(L.T("Detect windows under the mouse"), L.T("Click a window to capture just that window."), S.WindowDetection, v => S.WindowDetection = v));
 
         // ---- share-ready style
@@ -320,7 +332,7 @@ public sealed class SettingsWindow : Window
         frame.MouseLeftButtonUp += (_, e) => { e.Handled = true; _app.OpenStyleStudio(); };
         panel.Children.Add(frame);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-        row.Children.Add(Pill("✨ " + L.T("Open the Style studio"), primary: true, _app.OpenStyleStudio));
+        row.Children.Add(Pill((S.MinimalMode ? "" : "✨ ") + L.T("Open the Style studio"), primary: true, _app.OpenStyleStudio));
         panel.Children.Add(row);
         return panel;
     }

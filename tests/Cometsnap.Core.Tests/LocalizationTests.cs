@@ -67,6 +67,42 @@ public class LocalizationTests
         }
     }
 
+    [Fact]
+    public void Minimal_mode_swaps_the_spacey_texts_for_plain_ones()
+    {
+        try
+        {
+            L.Use("fr");
+            Assert.Equal("Constellation", L.T("Constellation"));
+            L.Plain = true;
+            Assert.Equal("Relier les étapes", L.T("Constellation"));
+            Assert.Equal("Paramètres", L.T("MISSION CONTROL"));
+            Assert.Equal("Copié !", L.T("Copied!")); // ordinary texts are unchanged
+            L.Use("en");
+            Assert.Equal("Settings", L.T("MISSION CONTROL"));
+        }
+        finally
+        {
+            L.Plain = false;
+            L.Use("en");
+        }
+    }
+
+    [Fact]
+    public void Every_plain_text_exists_in_every_language_with_the_same_placeholders()
+    {
+        foreach (var (key, values) in PlainStrings.All)
+        {
+            Assert.Equal(L.Languages.Length, values.Length);
+            Assert.True(L.Table("fr")!.ContainsKey(key), $"plain text for an unknown key \"{key}\"");
+            foreach (var v in values)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(v), key);
+                Assert.Equal(Placeholders(key), Placeholders(v));
+            }
+        }
+    }
+
     private static string Placeholders(string s) =>
         string.Join(",", Regex.Matches(s, @"\{\d[^}]*\}").Select(m => m.Value).Distinct().OrderBy(v => v));
 

@@ -80,9 +80,11 @@ public sealed class TrayFlyout : Window
         Foreground = SpaceTheme.StarWhiteBrush;
         UseLayoutRounding = true;
 
-        // ---- header: night sky, twinkling stars, floating comet
-        var header = new SpaceHeader(PanelWidth - 2, 66) { Margin = new Thickness(0, 0, 0, 6) };
-        _sky = header;
+        // ---- header: night sky, twinkling stars, floating comet. Minimal mode has none: the
+        // panel starts with the buttons, and a tiny neon comet sits in the footer instead.
+        var minimal = _app.Settings.MinimalMode;
+        FrameworkElement header = minimal ? new Border { Height = 12 } : new SpaceHeader(PanelWidth - 2, 66) { Margin = new Thickness(0, 0, 0, 6) };
+        _sky = header as SpaceHeader;
 
         // ---- big capture buttons
         var buttons = new UniformGrid { Columns = 4, Margin = new Thickness(12, 0, 12, 10) };
@@ -150,7 +152,7 @@ public sealed class TrayFlyout : Window
         scroll.LostMouseCapture += (_, _) => EndBand();
         _empty = new TextBlock
         {
-            Text = L.T("No captures yet.") + "\n" + L.T("Press Print Screen and grab something!") + " ☄️",
+            Text = L.T("No captures yet.") + "\n" + L.T("Press Print Screen and grab something!") + (minimal ? "" : " ☄️"),
             Foreground = SpaceTheme.DustBrush, TextAlignment = TextAlignment.Center, FontSize = 14,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
@@ -169,6 +171,7 @@ public sealed class TrayFlyout : Window
         DockPanel.SetDock(_status, Dock.Left);
         footer.Children.Add(openFolder);
         footer.Children.Add(settings);
+        if (minimal) footer.Children.Add(BrandMark());
         footer.Children.Add(_status);
         _status.Margin = new Thickness(12, 0, 0, 0);
 
@@ -218,6 +221,7 @@ public sealed class TrayFlyout : Window
         // ↑ ↑ ↓ ↓ ← → ← → B A: a meteor shower. Watched, never swallowed, so typing in search still works.
         PreviewKeyDown += (_, e) =>
         {
+            if (!_app.Settings.Playful) return;
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
             if (!_konami.Push(key.ToString())) return;
             if (_search.IsKeyboardFocusWithin && _search.Text.EndsWith("b", StringComparison.OrdinalIgnoreCase))
@@ -235,6 +239,26 @@ public sealed class TrayFlyout : Window
         });
         _recent.Changed += onRecent;
         Closed += (_, _) => _recent.Changed -= onRecent; // a language switch replaces the panel
+    }
+
+    /// <summary>Minimal mode: a very small neon outline of the comet and "cometsnap", written small.</summary>
+    private static UIElement BrandMark()
+    {
+        var mark = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0), IsHitTestVisible = false };
+        var comet = new Image
+        {
+            Source = NeonComet.Image(), Width = 13, Height = 13, VerticalAlignment = VerticalAlignment.Center,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = SpaceTheme.Neon, BlurRadius = 6, ShadowDepth = 0, Opacity = 0.8 },
+        };
+        RenderOptions.SetBitmapScalingMode(comet, BitmapScalingMode.HighQuality);
+        mark.Children.Add(comet);
+        mark.Children.Add(new TextBlock
+        {
+            Text = "cometsnap", FontSize = 11, Foreground = SpaceTheme.DustBrush, Margin = new Thickness(5, 0, 0, 1),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        DockPanel.SetDock(mark, Dock.Right);
+        return mark;
     }
 
     /// <summary>Creates the window once, cloaked, so the first real open is instant.</summary>

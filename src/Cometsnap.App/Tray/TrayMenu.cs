@@ -90,13 +90,17 @@ public sealed class TrayMenu
         options.Items.Add(new Separator());
         options.Items.Add(Toggle(L.T("Instant capture (no toolbar)"), s.InstantCapture, v => s.InstantCapture = v));
         options.Items.Add(Toggle(L.T("Show the Edit card after a capture"), s.ShowEditCard, v => s.ShowEditCard = v));
-        options.Items.Add(Toggle(L.T("Comet animation"), s.ShowCometAnimation, v => s.ShowCometAnimation = v));
-        options.Items.Add(Toggle(L.T("Little celebrations (snap milestones)"), s.Celebrations, v => s.Celebrations = v));
-        options.Items.Add(Toggle(L.T("Seasonal looks (snowy December, Halloween pumpkin)"), s.SeasonalSkins, v =>
+        options.Items.Add(Toggle(L.T("Minimal mode"), s.MinimalMode, v => _app.SetMinimalMode(v)));
+        if (s.Playful)
         {
-            s.SeasonalSkins = v;
-            _app.ApplySeason();
-        }));
+            options.Items.Add(Toggle(L.T("Comet animation"), s.ShowCometAnimation, v => s.ShowCometAnimation = v));
+            options.Items.Add(Toggle(L.T("Little celebrations (snap milestones)"), s.Celebrations, v => s.Celebrations = v));
+            options.Items.Add(Toggle(L.T("Seasonal looks (snowy December, Halloween pumpkin)"), s.SeasonalSkins, v =>
+            {
+                s.SeasonalSkins = v;
+                _app.ApplySeason();
+            }));
+        }
         options.Items.Add(Toggle(L.T("Sound on capture"), s.PlaySounds, v => s.PlaySounds = v));
         options.Items.Add(Toggle(L.T("Detect windows under the mouse"), s.WindowDetection, v => s.WindowDetection = v));
         return options;
