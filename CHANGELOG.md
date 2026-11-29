@@ -22,6 +22,12 @@ Changes merged after the last release show up under "Latest build" first: they a
   open source library and font Cometsnap is built with, with its full license. You'll find it next to Cometsnap.exe
   after Setup, inside the Mac app and in the Linux AppImage and .deb, and the About box points to it.
 
+### Fixed
+- **The Copied card stays fully on screen.** After a capture the card could run past the right edge (half the Edit
+  button and the close ✕ cut off), most of all with two screens or once the Text, Style and QR buttons showed up.
+  It now measures itself and sits in the bottom-right corner of the screen you are working on, whatever its size,
+  your scaling or the buttons it shows, on Windows, macOS and Linux. The color picker's card too.
+
 ## v1.4.0 — 28 November 2026
 
 ### New

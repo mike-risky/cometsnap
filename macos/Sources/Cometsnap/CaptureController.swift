@@ -243,6 +243,10 @@ final class EditCard: NSPanel {
     private var offered: String?
     private let qrButton: SpaceButton
     private static let baseWidth: CGFloat = 380
+    /// The row of small round buttons; its fitting width says how wide the card must be.
+    private var buttonRow: NSStackView?
+    /// The screen the card was shown on: it stays there while its content changes.
+    private var anchorScreen: NSScreen?
     private let textButton: SpaceButton
     private let styleButton: SpaceButton
     private var raw: CGImage?
@@ -342,6 +346,7 @@ final class EditCard: NSPanel {
         let buttons = NSStackView(views: [qrButton, linkButton, styleButton, textButton])
         buttons.orientation = .horizontal
         buttons.spacing = 6
+        buttonRow = buttons
         for b in [qrButton, linkButton, styleButton, textButton] {
             b.translatesAutoresizingMaskIntoConstraints = false
             b.widthAnchor.constraint(equalToConstant: 34).isActive = true
@@ -473,13 +478,8 @@ final class EditCard: NSPanel {
         linkButton.isHidden = link == nil
         linkButton.toolTip = link
         detail.stringValue = "▦ " + (text.split(separator: "\n").first.map { String($0) } ?? "")
-        // Room for the new buttons: the card grows to the left.
-        let extra: CGFloat = link == nil ? 40 : 80
-        var f = frame
-        let right = f.maxX
-        f.size.width = Self.baseWidth + extra
-        f.origin.x = right - f.size.width
-        setFrame(f, display: true, animate: true)
+        // Room for the new buttons: the card grows to the left, and stays on screen.
+        refit()
         restartTimer()
     }
 
@@ -504,6 +504,7 @@ final class EditCard: NSPanel {
             titleLabel.stringValue = L.t("NO QR CODE FOUND")
             detail.stringValue = L.t("Select just the code, a bit bigger")
         }
+        refit()
     }
 
     /// The ✨ button finished: the card now holds the styled capture (already on the clipboard).
@@ -525,9 +526,8 @@ final class EditCard: NSPanel {
 
     private func present() {
         titleLabel.textColor = CaptureLook.tag
-        let screen = NSScreen.underMouse
-        let vf = screen.visibleFrame
-        let f = CGRect(x: vf.maxX - Self.baseWidth - 14, y: vf.minY + 14, width: Self.baseWidth, height: frame.height)
+        anchorScreen = NSScreen.underMouse
+        let f = anchoredFrame()
         setFrame(f.offsetBy(dx: 0, dy: -10), display: false)
         alphaValue = 0
         orderFrontRegardless()
@@ -538,6 +538,30 @@ final class EditCard: NSPanel {
             self.animator().setFrame(f, display: true)
         }
         restartTimer()
+    }
+
+    /// Width the card needs for what it shows now: the fixed parts (thumbnail, a minimum of
+    /// text, Edit, close) plus the visible round buttons. Adding a button later just works.
+    private func neededWidth() -> CGFloat {
+        let fixed: CGFloat = 12 + 88 + 12 + 112 + 8 + 6 + 74 + 4 + 24 + 6   // 112 = room for the text
+        let row = buttonRow?.fittingSize.width ?? 0
+        return max(Self.baseWidth, fixed + row)
+    }
+
+    /// Bottom-right of the card's screen, never wider than that screen and never past its edges.
+    private func anchoredFrame() -> CGRect {
+        let vf = (anchorScreen ?? NSScreen.underMouse).visibleFrame
+        let margin: CGFloat = 14
+        let w = min(neededWidth(), max(0, vf.width - 2 * margin))
+        let h = min(frame.height, max(0, vf.height - 2 * margin))
+        return CGRect(x: max(vf.minX + margin, vf.maxX - w - margin), y: vf.minY + margin, width: w, height: h)
+    }
+
+    /// The content changed (buttons shown or hidden): re-fit and re-anchor the card.
+    private func refit() {
+        guard isVisible else { return }
+        let f = anchoredFrame()
+        if f != frame { setFrame(f, display: true, animate: true) }
     }
 
     private func restartTimer() {

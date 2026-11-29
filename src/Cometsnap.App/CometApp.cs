@@ -400,7 +400,7 @@ public sealed class CometApp : Application
     public bool ShowRecordingCard(string path, System.Windows.Media.Imaging.BitmapSource? poster, string detail, bool copied)
     {
         if (!Settings.ShowEditCard || _card is null) return false;
-        _card.ShowForRecording(path, poster, detail, copied, SystemParameters.WorkArea);
+        _card.ShowForRecording(path, poster, detail, copied);
         return true;
     }
 
@@ -418,7 +418,7 @@ public sealed class CometApp : Application
         {
             // ✨ has nothing to add when both the copy and the file are styled already.
             var canStyle = Settings.StylePerShot && !(Settings.StyleOnCopy && Settings.StyleOnExport);
-            _card?.ShowFor(image, SystemParameters.WorkArea, Settings.CopyToClipboardOnCapture, Capture.LastRawCapture, canStyle);
+            _card?.ShowFor(image, Settings.CopyToClipboardOnCapture, Capture.LastRawCapture, canStyle);
             if (Settings.DetectQrCodes) _ = SpotQrAsync(image, Capture.LastRawCapture ?? image);
         }
         LaunchComet(new Point(from.CenterX, from.CenterY), image);
@@ -476,7 +476,7 @@ public sealed class CometApp : Application
         try
         {
             var sw = Stopwatch.StartNew();
-            if (Settings.ShowEditCard) _card?.ShowReading(image, SystemParameters.WorkArea);
+            if (Settings.ShowEditCard) _card?.ShowReading(image);
             var outcome = await OcrService.RecognizeAsync(image);
             Log.Info($"OCR: {outcome.Lines} lines, {outcome.Text.Length} chars in {sw.ElapsedMilliseconds} ms ({outcome.Language})");
             if (outcome.EngineMissing)
@@ -487,7 +487,7 @@ public sealed class CometApp : Application
             }
             if (outcome.Found && !ClipboardService.SetText(outcome.Text))
                 Log.Error("Could not copy the text to the clipboard");
-            if (Settings.ShowEditCard && _card is not null) _card.ShowText(image, outcome.Text, outcome.Lines, SystemParameters.WorkArea);
+            if (Settings.ShowEditCard && _card is not null) _card.ShowText(image, outcome.Text, outcome.Lines);
             else if (outcome.Found) Notify(L.T("Text copied"), Preview(outcome.Text));
             else Notify(L.T("No text found"), L.T("Try a bigger area, or zoom in on small text."));
             if (outcome.Found && from is { } rect) LaunchComet(new Point(rect.CenterX, rect.CenterY));
@@ -519,7 +519,7 @@ public sealed class CometApp : Application
         try
         {
             var sw = Stopwatch.StartNew();
-            if (Settings.ShowEditCard) _card?.ShowScanning(image, SystemParameters.WorkArea);
+            if (Settings.ShowEditCard) _card?.ShowScanning(image);
             var bgra = new System.Windows.Media.Imaging.FormatConvertedBitmap(image, System.Windows.Media.PixelFormats.Bgra32, null, 0);
             int w = bgra.PixelWidth, h = bgra.PixelHeight, stride = w * 4;
             var pixels = new byte[stride * h];
@@ -530,7 +530,7 @@ public sealed class CometApp : Application
             string? text = codes.Count == 0 ? null : string.Join("\n", codes.Select(c => c.Text));
             if (text is not null && !ClipboardService.SetText(text)) Log.Error("Could not copy the code to the clipboard");
             var link = Cometsnap.Core.Scanning.CodeScanner.LinkOf(first?.Text);
-            if (Settings.ShowEditCard && _card is not null) _card.ShowCode(image, text, first?.Format, link, SystemParameters.WorkArea);
+            if (Settings.ShowEditCard && _card is not null) _card.ShowCode(image, text, first?.Format, link);
             else if (text is not null) Notify(L.T("QR code copied"), Preview(text));
             else Notify(L.T("No QR code found"), L.T("Select just the code, a bit bigger"));
             if (text is not null && from is { } rect) LaunchComet(new Point(rect.CenterX, rect.CenterY));

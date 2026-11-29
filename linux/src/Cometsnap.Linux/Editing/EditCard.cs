@@ -247,28 +247,38 @@ public sealed class EditCard : Window
         ToolTip.SetTip(_card, video ? T("Click to trim · Drag into any app") : T("Click to edit · Drag into any app"));
     }
 
-    private PixelRect _workArea;
-    private double _scaling = 1;
-
     private void Place(PixelRect workArea, double scaling)
     {
-        _workArea = workArea;
-        _scaling = scaling;
         Opacity = 1;
         if (!IsVisible) Show();
         Ui.Entrance(_card, lift: 14, ms: 180);
-        var size = _card.DesiredSize.Width > 0 ? _card.DesiredSize + new Size(24, 24) : new Size(420, 100);
-        Position = new PixelPoint(
-            workArea.Right - (int)(size.Width * scaling) - 4,
-            workArea.Bottom - (int)(size.Height * scaling) - 4);
-        Dispatcher.UIThread.Post(() =>
-        {
-            Position = new PixelPoint(
-                workArea.Right - (int)(Bounds.Width * scaling) - 4,
-                workArea.Bottom - (int)(Bounds.Height * scaling) - 4);
-        }, DispatcherPriority.Loaded);
+        _anchor = (workArea, scaling);
+        Reanchor();   // right away with the size we know, then again once laid out
+        Dispatcher.UIThread.Post(Reanchor, DispatcherPriority.Loaded);
         _timer.Stop();
         _timer.Start();
+    }
+
+    private (PixelRect Work, double Scaling)? _anchor;
+
+    /// <summary>Keeps the card fully inside the bottom-right corner, even after its text grows.</summary>
+    private void Reanchor()
+    {
+        if (_anchor is not { } a) return;
+        var margin = (int)Math.Round(4 * a.Scaling);
+        // Never bigger than the screen, whatever buttons the card gains later.
+        MaxWidth = Cometsnap.Core.Geometry.CornerAnchor.MaxExtent(a.Work.Width, margin) / a.Scaling;
+        MaxHeight = Cometsnap.Core.Geometry.CornerAnchor.MaxExtent(a.Work.Height, margin) / a.Scaling;
+        var (x, y) = Cometsnap.Core.Geometry.CornerAnchor.BottomRight(a.Work.X, a.Work.Y, a.Work.Right, a.Work.Bottom,
+            (int)Math.Ceiling(Bounds.Width * a.Scaling), (int)Math.Ceiling(Bounds.Height * a.Scaling), margin);
+        if (Position.X != x || Position.Y != y) Position = new PixelPoint(x, y);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // "saving…" becomes the file name, a button shows or hides: stay anchored to the corner.
+        if (change.Property == ClientSizeProperty && IsVisible && _anchor is not null) Reanchor();
     }
 
     /// <summary>The capture reached the disk: Edit will now open the file.</summary>
@@ -293,12 +303,8 @@ public sealed class EditCard : Window
         _linkButton.IsVisible = link is not null;
         if (link is not null) ToolTip.SetTip(_linkButton, link);
         _detail.Text = "▦ " + FirstLine(text);
-        // The card grew: keep it inside the work area, right edge where it was.
-        _card.Measure(Size.Infinity);
-        var size = _card.DesiredSize + new Size(24, 24);
-        Position = new PixelPoint(
-            _workArea.Right - (int)(size.Width * _scaling) - 4,
-            _workArea.Bottom - (int)(size.Height * _scaling) - 4);
+        // The card grew: it re-anchors itself when its size changes (OnPropertyChanged).
+        Dispatcher.UIThread.Post(Reanchor, DispatcherPriority.Loaded);
         _timer.Stop();
         if (!IsPointerOver) _timer.Start();
     }
