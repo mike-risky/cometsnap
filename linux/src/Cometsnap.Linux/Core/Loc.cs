@@ -23,6 +23,13 @@ public static class Loc
     /// <summary>Translates a text.</summary>
     public static string T(string english)
     {
+        // Minimal mode: plain wording, and no comet emoji in the texts only Linux has.
+        if (L.Plain) return PlainStrings.Get(english, Language) ?? Mine(english).Replace(" ☄️", "").Replace("☄️", "");
+        return Mine(english);
+    }
+
+    private static string Mine(string english)
+    {
         if (Language != "en" && LinuxStrings.Table(Language) is { } own && own.TryGetValue(english, out var t) && !string.IsNullOrEmpty(t)) return t;
         return L.T(english);
     }

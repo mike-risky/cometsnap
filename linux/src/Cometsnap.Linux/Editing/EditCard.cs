@@ -90,7 +90,7 @@ public sealed class EditCard : Window
         _trimButton.VerticalAlignment = VerticalAlignment.Center;
         _trimButton.IsVisible = false;
         // ✨ Style: this one capture, share-ready (rounded corners, shadow, backdrop).
-        _styleButton = Ui.ActionButton("✨ " + T("Style"), null, T("Style this capture: rounded corners, shadow, backdrop"), () =>
+        _styleButton = Ui.ActionButton((SpaceTheme.Minimal ? "" : "✨ ") + T("Style"), null, T("Style this capture: rounded corners, shadow, backdrop"), () =>
         {
             if (_raw is not { } raw) return;
             _timer.Stop();
