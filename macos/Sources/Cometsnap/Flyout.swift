@@ -69,7 +69,8 @@ final class FlyoutPanel: NSPanel, NSSearchFieldDelegate {
 
         // Big capture buttons.
         let pad: CGFloat = 14, gap: CGFloat = 8
-        let bw = (W - pad * 2 - gap * 3) / 4
+        // Five buttons; the main one (Region / Window) is a bit wider.
+        let unit = (W - pad * 2 - gap * 4) / 5.35
         let y0: CGFloat = minimal ? 14 : 84
         let keys = app.hotkeyDisplay
         let region = SpaceButton(title: L.t("Region / Window"), symbol: "viewfinder", fill: Theme.terracotta, vertical: true, fontSize: 11,
@@ -89,8 +90,14 @@ final class FlyoutPanel: NSPanel, NSSearchFieldDelegate {
             guard let self, let record else { return }
             self.popMenu(self.recordMenu(), from: record)
         }
-        for (i, b) in [region, full, delayed, record].enumerated() {
-            b.frame = CGRect(x: pad + CGFloat(i) * (bw + gap), y: y0, width: bw, height: 66)
+        let qr = SpaceButton(title: L.t("QR code"), symbol: "qrcode", vertical: true, fontSize: 11,
+                             tip: L.t("Make a QR code: a link, Wi-Fi, a contact… with your colors and logo"))
+        qr.onClick = { [weak self] in self?.app.showQrMaker() }
+        var bx = pad
+        for (i, b) in [region, full, delayed, record, qr].enumerated() {
+            let bw = unit * (i == 0 ? 1.35 : 1)
+            b.frame = CGRect(x: bx, y: y0, width: bw, height: 66)
+            bx += bw + gap
             root.addSubview(b)
         }
 

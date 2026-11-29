@@ -74,7 +74,8 @@ public sealed class FlyoutWindow : Window
         Control header = _sky is null ? new Border { Height = 12 } : _sky;
 
         // ---- big capture buttons
-        var buttons = new UniformGrid { Columns = 4, Margin = new Thickness(12, 0, 12, 10) };
+        // Five buttons: the main capture gets a wider one, so "Region / Window" never wraps.
+        var buttons = new Grid { ColumnDefinitions = new ColumnDefinitions("1.35*,*,*,*,*"), Margin = new Thickness(12, 0, 12, 10) };
         buttons.Children.Add(BigButton(T("Region / Window"), "M2,5 V2 H5 M11,2 H14 V5 M14,11 V14 H11 M5,14 H2 V11", true,
             T("Pick a window or drag an area (Print Screen)"), () => HideThen(_app.Capture.StartRegion)));
         buttons.Children.Add(BigButton(T("Fullscreen"), "M2,3 H14 V11 H2 Z M6,14 H10", false,
@@ -97,6 +98,9 @@ public sealed class FlyoutWindow : Window
             (T("Region / window (GIF)"), () => HideThen(() => _app.Recorder.ToggleRegion(Recording.RecordingFormat.Gif))),
         }, rightClickOnly: true);
         buttons.Children.Add(record);
+        buttons.Children.Add(BigButton(T("QR code"), "M2,2 H6 V6 H2 Z M10,2 H14 V6 H10 Z M2,10 H6 V14 H2 Z M10,10 H11 M13.5,10 H14 V11 M10,13.5 V14 H11.5 M13.5,13.5 H14 V14", false,
+            T("Make a QR code: a link, Wi-Fi, a contact… with your colors and logo"), () => HideThen(_app.OpenQrMaker)));
+        for (var i = 0; i < buttons.Children.Count; i++) Grid.SetColumn(buttons.Children[i], i);
 
         // ---- search
         _search = new TextBox

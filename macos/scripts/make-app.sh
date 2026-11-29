@@ -27,7 +27,7 @@ cp "$REPO/assets/fonts/"*.ttf "$APP/Contents/Resources/Fonts/"
 cp "$REPO/assets/fonts/OFL.txt" "$APP/Contents/Resources/Fonts/"
 cp "$REPO/LICENSE" "$APP/Contents/Resources/LICENSE.txt"
 cp "$REPO/THIRD-PARTY-NOTICES.txt" "$APP/Contents/Resources/"
-for s in 20 40 256; do cp "Resources/cometsnap-$s.png" "$APP/Contents/Resources/"; done
+for s in 20 40 256 512; do cp "Resources/cometsnap-$s.png" "$APP/Contents/Resources/"; done
 
 ICONSET="$OUT/AppIcon.iconset"
 mkdir -p "$ICONSET"

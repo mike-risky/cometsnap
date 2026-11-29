@@ -170,6 +170,7 @@ public struct StyledPixels {
     public let width: Int
     public let height: Int
     public var bgra: [UInt8]
+    public init(width: Int, height: Int, bgra: [UInt8]) { self.width = width; self.height = height; self.bgra = bgra }
 }
 
 /// Draws a capture in a SnapStyle: backdrop, drop shadow, glow, border, then the capture with

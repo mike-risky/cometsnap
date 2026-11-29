@@ -173,6 +173,7 @@ public sealed class CometApp : Application
             case "flyout" or "show": Flyout.Toggle(); break;
             case "settings": OpenSettings(); break;
             case "style-studio": OpenStyleStudio(); break;
+            case "qr-maker": OpenQrMaker(); break;
             case "edit" when parts.Length > 1: OpenInEditor(parts[1]); break;
             case "trim" when parts.Length > 1: OpenTrimmer(parts[1]); break;
             case "quit": Quit(); break;
@@ -690,6 +691,20 @@ public sealed class CometApp : Application
         _styleStudio = new StyleStudioWindow(this);
         _styleStudio.StyleChanged += () => _settingsWindow?.RefreshStylePreview();
         _styleStudio.Show();
+    }
+
+    private QrMakerWindow? _qrMaker;
+
+    /// <summary>The QR code maker (one at a time).</summary>
+    public void OpenQrMaker()
+    {
+        if (_qrMaker is { IsVisible: true })
+        {
+            _qrMaker.Activate();
+            return;
+        }
+        _qrMaker = new QrMakerWindow(this);
+        _qrMaker.Show();
     }
 
     public void OpenSettings()

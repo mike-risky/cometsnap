@@ -52,6 +52,8 @@
     <Compile Include="..\..\..\src\Cometsnap.Core\Styling\SnapStyles.cs" Link="Core\Shared\SnapStyles.cs" />
     <Compile Include="..\..\..\src\Cometsnap.Core\Styling\StyleRenderer.cs" Link="Core\Shared\StyleRenderer.cs" />
     <Compile Include="..\..\..\src\Cometsnap.Core\Scanning\CodeScanner.cs" Link="Core\Shared\CodeScanner.cs" />
+    <!-- QR code maker: the same engine as on Windows (shapes, colors, logo, frame, PNG and SVG). -->
+    <Compile Include="..\..\..\src\Cometsnap.Core\QrCodes\*.cs" LinkBase="Core\Shared\QrCodes" />
   </ItemGroup>
 
   <ItemGroup>

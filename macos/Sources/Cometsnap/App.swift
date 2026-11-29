@@ -456,6 +456,16 @@ final class AppController: NSObject, NSApplicationDelegate {
         styleStudio?.makeKeyAndOrderFront(nil)
     }
 
+    private var qrMaker: QrMakerWindow?
+
+    /// The QR code maker (one at a time).
+    func showQrMaker() {
+        hidePanels()
+        if qrMaker == nil || qrMaker?.isVisible == false { qrMaker = QrMakerWindow(app: self) }
+        NSApp.activate()
+        qrMaker?.makeKeyAndOrderFront(nil)
+    }
+
     func showSettings() {
         hidePanels()
         if settingsWindow == nil { settingsWindow = SettingsWindow(app: self) }

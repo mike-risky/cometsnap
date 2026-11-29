@@ -7,6 +7,20 @@ Downloads are on the [Releases page](https://github.com/mike-risky/cometsnap/rel
 Changes merged after the last release show up under "Latest build" first: they are already in the
 `nightly`, `macos-nightly` and `linux-nightly` builds and become part of the next numbered release.
 
+## Latest build
+
+### New
+- **QR code maker.** A fifth button in the tray's top row (and "Create a QR code…" in the menu) opens a full QR code
+  studio. Put in a link or any text, a Wi-Fi login (phones join without typing the password), a contact card, an
+  email, a text message, a phone number or a map location. Then make it yours: 8 dot shapes (rounded, dots, fluid,
+  classy, diamond, lines, sparkles…), 6 corner frames and 6 centers, one color or a linear or radial gradient, eyes
+  in their own colors, a colored, gradient or see-through background with rounded corners, a logo in the middle
+  (28 built-in icons, the Cometsnap logo or your own picture, in its own colors or recolored, on a plate or not) and
+  a frame with a caption like "SCAN ME". Eight ready-made looks to start from. The preview is scan-checked as you go
+  and warns you when a design gets hard to read. Copy it, drag it into any app, or save it as PNG (up to 4096 px) or
+  SVG, sharp at any size for print. A link on your clipboard is filled in for you, and everything is kept for next
+  time. On Windows, macOS and Linux.
+
 ## v1.5.0 — 29 November 2026
 
 ### New
