@@ -524,6 +524,7 @@ public sealed class CometApp : Application
 
     private bool _reading;
     private bool _triedOneOcrCopy;
+    private string? _lastEngine;
 
     /// <summary>Cometsnap's own copy of Snipping Tool's OneOCR files (Snipping Tool's folder is locked).</summary>
     public string OneOcrCopyFolder => Path.Combine(Paths.DataDirectory, "OneOCR");
@@ -556,11 +557,13 @@ public sealed class CometApp : Application
             var sw = Stopwatch.StartNew();
             if (Settings.ShowEditCard) _card?.ShowReading(image);
             var oneOcr = OneOcrFolderInUse();
+            Log.Info($"Copy text: engine setting = {Settings.OcrEngine}, OneOCR folder = {oneOcr ?? "(none)"}, image {image.PixelWidth}x{image.PixelHeight}");
             var outcome = await OcrService.RecognizeAsync(image, oneOcr);
             // Picked OneOCR: say which engine really read it, so a quiet fallback is visible.
             string? engine = !Settings.UseOneOcr ? null
                 : outcome.Language == "OneOCR" ? "OneOCR"
                 : L.T("Windows OCR (OneOCR didn't run)");
+            _lastEngine = engine ?? L.T("Windows OCR");
             if (Settings.UseOneOcr && outcome.Language != "OneOCR")
                 Log.Info($"OneOCR did not read this one: {(oneOcr is null ? "files not found" : OneOcr.LastProblem ?? "unknown")}");
             Log.Info($"OCR: {outcome.Lines} lines, {outcome.Text.Length} chars in {sw.ElapsedMilliseconds} ms ({outcome.Language})");
@@ -675,7 +678,7 @@ public sealed class CometApp : Application
     /// <summary>Shows the recognized text in a small window, to copy only a part of it.</summary>
     public void ShowRecognizedText(string text)
     {
-        var window = new TextResultWindow(text);
+        var window = new TextResultWindow(text, _lastEngine);
         window.Show();
         window.Activate();
     }

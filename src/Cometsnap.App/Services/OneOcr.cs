@@ -60,13 +60,16 @@ public static unsafe class OneOcr
             foreach (var (_, path) in Cometsnap.Core.Native.PackagePaths.ForFamily(SnippingToolFamily))
             {
                 var folder = Path.Combine(path, "SnippingTool");
-                if (HasFiles(folder)) return folder;
+                var ok = HasFiles(folder);
+                Log.Info($"OneOCR: Snipping Tool at {folder}: {(ok ? "has the 3 files" : "files missing")}");
+                if (ok) return folder;
             }
         }
         catch (Exception ex)
         {
             Log.Info($"OneOCR: could not look up Snipping Tool ({ex.Message})");
         }
+        Log.Info("OneOCR: no Snipping Tool with the engine found");
         return null;
     }
 
@@ -135,7 +138,12 @@ public static unsafe class OneOcr
                     var code = _run(_pipeline, &image, _processOptions, &result);
                     if (code != 0) { LastProblem = $"the engine answered code {code}"; Log.Info($"OneOCR: reading failed (code {code})"); return null; }
                     LastProblem = null;
-                    try { return Lines(result); }
+                    try
+                    {
+                        var lines = Lines(result);
+                        Log.Info($"OneOCR: read {lines.Count} lines from {w}x{h}");
+                        return lines;
+                    }
                     finally { _releaseResult(result); }
                 }
             }
@@ -200,9 +208,12 @@ public static unsafe class OneOcr
             if (_loadedFrom is null)
             {
                 // onnxruntime.dll first, by full path, so oneocr.dll uses this one and not another copy on the PC.
+                Log.Info($"OneOCR: loading {Path.Combine(folder, "onnxruntime.dll")} ({new FileInfo(Path.Combine(folder, "onnxruntime.dll")).Length:N0} bytes, {(Environment.Is64BitProcess ? "64-bit" : "32-bit")} {RuntimeInformation.ProcessArchitecture})");
                 NativeLibrary.Load(Path.Combine(folder, "onnxruntime.dll"));
+                Log.Info($"OneOCR: loading {Path.Combine(folder, "oneocr.dll")} ({new FileInfo(Path.Combine(folder, "oneocr.dll")).Length:N0} bytes)");
                 var dll = NativeLibrary.Load(Path.Combine(folder, "oneocr.dll"));
                 Bind(dll);
+                Log.Info("OneOCR: all 14 functions found");
                 _loadedFrom = folder;
                 Log.Info($"OneOCR: engine loaded from {folder}");
             }
@@ -212,6 +223,7 @@ public static unsafe class OneOcr
             }
 
             IntPtr init, pipeline, process;
+            Log.Info("OneOCR: creating the pipeline (loads the model)");
             Check(_createInit(&init), "init options");
             _initOptions = init;
             Check(_setDelayLoad(init, 0), "model loading");
@@ -223,6 +235,7 @@ public static unsafe class OneOcr
             Check(_createProcess(&process), "process options");
             _processOptions = process;
             Check(_setMaxLines(process, 1000), "line count");
+            Log.Info("OneOCR: ready");
             return true;
         }
         catch (Exception ex)

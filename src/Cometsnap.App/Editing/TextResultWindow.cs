@@ -20,9 +20,9 @@ public sealed class TextResultWindow : Window
     private readonly TextBox _box;
     private readonly TextBlock _hint;
 
-    public TextResultWindow(string text)
+    public TextResultWindow(string text, string? engine = null)
     {
-        Title = L.T("Text from the capture");
+        Title = engine is null ? L.T("Text from the capture") : $"{L.T("Text from the capture")} · {engine}";
         Width = 560;
         Height = 420;
         MinWidth = 320;
