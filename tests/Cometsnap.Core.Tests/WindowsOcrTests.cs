@@ -109,3 +109,18 @@ public class WindowsOcrTests
     private static extern IntPtr CreateFontW(int height, int width, int escapement, int orientation, int weight, uint italic, uint underline,
         uint strikeOut, uint charSet, uint outPrecision, uint clipPrecision, uint quality, uint pitchAndFamily, string face);
 }
+
+public class PackagePathsTests
+{
+    [Fact]
+    public void Reads_the_version_from_a_package_full_name() =>
+        Assert.Equal(new Version(11, 2409, 25, 0),
+            Cometsnap.Core.Native.PackagePaths.VersionOf("Microsoft.ScreenSketch_11.2409.25.0_x64__8wekyb3d8bbwe"));
+
+    [Fact]
+    public void A_missing_app_has_no_folders()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Assert.Empty(Cometsnap.Core.Native.PackagePaths.ForFamily("Cometsnap.NoSuchApp_0000000000000"));
+    }
+}
