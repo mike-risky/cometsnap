@@ -523,6 +523,8 @@ public sealed class SettingsWindow : Window
             Text = status, TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 2, 0, 0),
             Foreground = folder is not null && !_copyingOneOcr ? SpaceTheme.StarWhiteBrush : SpaceTheme.SunBrush,
         });
+        if (folder is not null && !_copyingOneOcr && OneOcr.LastProblem is { } problem)
+            panel.Children.Add(new TextBlock { Text = L.F("OneOCR didn't run last time, so Windows OCR read instead: {0}", problem), TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = SpaceTheme.SunBrush, Margin = new Thickness(0, 4, 0, 0) });
         if (_oneOcrNote is not null)
             panel.Children.Add(new TextBlock { Text = _oneOcrNote, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = SpaceTheme.SunBrush, Margin = new Thickness(0, 4, 0, 0) });
 

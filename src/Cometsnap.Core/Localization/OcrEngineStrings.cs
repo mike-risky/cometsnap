@@ -20,6 +20,8 @@ internal static class OcrEngineStrings
 
     public static readonly IReadOnlyDictionary<string, string> French = new Dictionary<string, string>
     {
+        ["Windows OCR (OneOCR didn't run)"] = "OCR de Windows (OneOCR n’a pas tourné)",
+        ["OneOCR didn't run last time, so Windows OCR read instead: {0}"] = "OneOCR n’a pas tourné la dernière fois, l’OCR de Windows a lu à sa place : {0}",
         ["Text recognition (Copy text)"] = "Reconnaissance de texte (Copier le texte)",
         ["OneOCR is the engine inside Windows 11's Snipping Tool. It reads handwriting and tricky text better. If it can't run, Windows OCR reads instead."] = "OneOCR est le moteur de l’Outil Capture de Windows 11. Il lit mieux l’écriture manuscrite et les textes difficiles. S’il ne peut pas tourner, l’OCR de Windows prend le relais.",
         ["Windows OCR"] = "OCR de Windows",
@@ -38,6 +40,8 @@ internal static class OcrEngineStrings
 
     public static readonly IReadOnlyDictionary<string, string> German = new Dictionary<string, string>
     {
+        ["Windows OCR (OneOCR didn't run)"] = "Windows-OCR (OneOCR lief nicht)",
+        ["OneOCR didn't run last time, so Windows OCR read instead: {0}"] = "OneOCR lief beim letzten Mal nicht, deshalb hat die Windows-OCR gelesen: {0}",
         ["Text recognition (Copy text)"] = "Texterkennung (Text kopieren)",
         ["OneOCR is the engine inside Windows 11's Snipping Tool. It reads handwriting and tricky text better. If it can't run, Windows OCR reads instead."] = "OneOCR ist die Engine im Snipping Tool von Windows 11. Sie liest Handschrift und schwierigen Text besser. Läuft sie nicht, liest die Windows-OCR.",
         ["Windows OCR"] = "Windows-OCR",
@@ -56,6 +60,8 @@ internal static class OcrEngineStrings
 
     public static readonly IReadOnlyDictionary<string, string> Italian = new Dictionary<string, string>
     {
+        ["Windows OCR (OneOCR didn't run)"] = "OCR di Windows (OneOCR non è partito)",
+        ["OneOCR didn't run last time, so Windows OCR read instead: {0}"] = "L’ultima volta OneOCR non è partito, quindi ha letto l’OCR di Windows: {0}",
         ["Text recognition (Copy text)"] = "Riconoscimento del testo (Copia testo)",
         ["OneOCR is the engine inside Windows 11's Snipping Tool. It reads handwriting and tricky text better. If it can't run, Windows OCR reads instead."] = "OneOCR è il motore dello Strumento di cattura di Windows 11. Legge meglio la scrittura a mano e i testi difficili. Se non può funzionare, legge l’OCR di Windows.",
         ["Windows OCR"] = "OCR di Windows",
@@ -74,6 +80,8 @@ internal static class OcrEngineStrings
 
     public static readonly IReadOnlyDictionary<string, string> Spanish = new Dictionary<string, string>
     {
+        ["Windows OCR (OneOCR didn't run)"] = "OCR de Windows (OneOCR no funcionó)",
+        ["OneOCR didn't run last time, so Windows OCR read instead: {0}"] = "La última vez OneOCR no funcionó, así que leyó el OCR de Windows: {0}",
         ["Text recognition (Copy text)"] = "Reconocimiento de texto (Copiar texto)",
         ["OneOCR is the engine inside Windows 11's Snipping Tool. It reads handwriting and tricky text better. If it can't run, Windows OCR reads instead."] = "OneOCR es el motor de la Herramienta Recortes de Windows 11. Lee mejor la escritura a mano y los textos difíciles. Si no puede funcionar, lee el OCR de Windows.",
         ["Windows OCR"] = "OCR de Windows",
@@ -92,6 +100,8 @@ internal static class OcrEngineStrings
 
     public static readonly IReadOnlyDictionary<string, string> Portuguese = new Dictionary<string, string>
     {
+        ["Windows OCR (OneOCR didn't run)"] = "OCR do Windows (o OneOCR não rodou)",
+        ["OneOCR didn't run last time, so Windows OCR read instead: {0}"] = "Da última vez o OneOCR não rodou, então o OCR do Windows leu no lugar: {0}",
         ["Text recognition (Copy text)"] = "Reconhecimento de texto (Copiar texto)",
         ["OneOCR is the engine inside Windows 11's Snipping Tool. It reads handwriting and tricky text better. If it can't run, Windows OCR reads instead."] = "OneOCR é o motor da Ferramenta de Captura do Windows 11. Lê melhor a escrita à mão e textos difíceis. Se não puder rodar, o OCR do Windows lê no lugar.",
         ["Windows OCR"] = "OCR do Windows",
@@ -110,6 +120,8 @@ internal static class OcrEngineStrings
 
     public static readonly IReadOnlyDictionary<string, string> Chinese = new Dictionary<string, string>
     {
+        ["Windows OCR (OneOCR didn't run)"] = "Windows OCR（OneOCR 未运行）",
+        ["OneOCR didn't run last time, so Windows OCR read instead: {0}"] = "上次 OneOCR 未运行，已改用 Windows OCR 识别：{0}",
         ["Text recognition (Copy text)"] = "文字识别（复制文字）",
         ["OneOCR is the engine inside Windows 11's Snipping Tool. It reads handwriting and tricky text better. If it can't run, Windows OCR reads instead."] = "OneOCR 是 Windows 11 截图工具内置的识别引擎，更擅长识别手写和难认的文字。如果它无法运行，会自动改用 Windows OCR。",
         ["Windows OCR"] = "Windows OCR",
@@ -128,6 +140,8 @@ internal static class OcrEngineStrings
 
     public static readonly IReadOnlyDictionary<string, string> Hindi = new Dictionary<string, string>
     {
+        ["Windows OCR (OneOCR didn't run)"] = "Windows OCR (OneOCR नहीं चला)",
+        ["OneOCR didn't run last time, so Windows OCR read instead: {0}"] = "पिछली बार OneOCR नहीं चला, इसलिए Windows OCR ने पढ़ा: {0}",
         ["Text recognition (Copy text)"] = "टेक्स्ट पहचान (टेक्स्ट कॉपी करें)",
         ["OneOCR is the engine inside Windows 11's Snipping Tool. It reads handwriting and tricky text better. If it can't run, Windows OCR reads instead."] = "OneOCR, Windows 11 के Snipping Tool के अंदर का इंजन है। यह हाथ की लिखावट और मुश्किल टेक्स्ट बेहतर पढ़ता है। अगर यह नहीं चल पाता, तो Windows OCR पढ़ता है।",
         ["Windows OCR"] = "Windows OCR",

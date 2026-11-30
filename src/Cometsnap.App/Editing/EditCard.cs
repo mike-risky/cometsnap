@@ -354,7 +354,7 @@ public sealed class EditCard : Window
     }
 
     /// <summary>Shows what text recognition found (already on the clipboard).</summary>
-    public void ShowText(BitmapSource image, string text, int lines)
+    public void ShowText(BitmapSource image, string text, int lines, string? engine = null)
     {
         SetMode(recording: null, text: text);
         _image = image;
@@ -363,6 +363,7 @@ public sealed class EditCard : Window
         _title.Text = text.Length > 0 ? L.T("TEXT COPIED!") : L.T("NO TEXT FOUND");
         _detail.Text = text.Length == 0 ? L.T("Try a bigger area")
             : lines == 1 ? FirstLine(text) : L.F("{0} lines · {1}", lines, FirstLine(text));
+        if (engine is not null) _detail.Text = $"{engine} · {_detail.Text}";
         Present(fadeLater: true);
     }
 

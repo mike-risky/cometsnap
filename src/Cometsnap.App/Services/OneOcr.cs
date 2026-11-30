@@ -39,6 +39,9 @@ public static unsafe class OneOcr
     private static IntPtr _initOptions, _pipeline, _processOptions;
     private static Timer? _idle;
 
+    /// <summary>Why OneOCR did not read the last image (null when it did). Shown in Settings.</summary>
+    public static string? LastProblem { get; private set; }
+
     // ------------------------------------------------------------------ finding the files
 
     /// <summary>True when the folder holds all three files.</summary>
@@ -130,7 +133,8 @@ public static unsafe class OneOcr
                     var image = new RawImage { Type = 3, Width = w, Height = h, Step = w * 4L, Data = (IntPtr)data };
                     IntPtr result;
                     var code = _run(_pipeline, &image, _processOptions, &result);
-                    if (code != 0) { Log.Info($"OneOCR: reading failed (code {code})"); return null; }
+                    if (code != 0) { LastProblem = $"the engine answered code {code}"; Log.Info($"OneOCR: reading failed (code {code})"); return null; }
+                    LastProblem = null;
                     try { return Lines(result); }
                     finally { _releaseResult(result); }
                 }
@@ -138,6 +142,7 @@ public static unsafe class OneOcr
             catch (Exception ex)
             {
                 Log.Error("OneOCR: reading failed", ex);
+                LastProblem = ex.Message;
                 return null;
             }
             finally
@@ -189,7 +194,7 @@ public static unsafe class OneOcr
     private static bool EnsurePipeline(string folder)
     {
         if (_pipeline != IntPtr.Zero) return true;
-        if (_loadFailed) return false;
+        if (_loadFailed) { LastProblem ??= "the engine could not start (restart Cometsnap to try again)"; return false; }
         try
         {
             if (_loadedFrom is null)
@@ -224,6 +229,7 @@ public static unsafe class OneOcr
         {
             // A Snipping Tool version we can't talk to, a missing file, an x64/ARM64 mix-up... Windows' OCR takes over.
             Log.Error("OneOCR: the engine could not start", ex);
+            LastProblem = ex.Message;
             ReleaseHandles();
             if (_loadedFrom is null || ex is EntryPointNotFoundException) _loadFailed = true;
             return false;

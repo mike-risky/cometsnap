@@ -555,7 +555,14 @@ public sealed class CometApp : Application
         {
             var sw = Stopwatch.StartNew();
             if (Settings.ShowEditCard) _card?.ShowReading(image);
-            var outcome = await OcrService.RecognizeAsync(image, OneOcrFolderInUse());
+            var oneOcr = OneOcrFolderInUse();
+            var outcome = await OcrService.RecognizeAsync(image, oneOcr);
+            // Picked OneOCR: say which engine really read it, so a quiet fallback is visible.
+            string? engine = !Settings.UseOneOcr ? null
+                : outcome.Language == "OneOCR" ? "OneOCR"
+                : L.T("Windows OCR (OneOCR didn't run)");
+            if (Settings.UseOneOcr && outcome.Language != "OneOCR")
+                Log.Info($"OneOCR did not read this one: {(oneOcr is null ? "files not found" : OneOcr.LastProblem ?? "unknown")}");
             Log.Info($"OCR: {outcome.Lines} lines, {outcome.Text.Length} chars in {sw.ElapsedMilliseconds} ms ({outcome.Language})");
             if (outcome.EngineMissing)
             {
@@ -565,8 +572,8 @@ public sealed class CometApp : Application
             }
             if (outcome.Found && !ClipboardService.SetText(outcome.Text))
                 Log.Error("Could not copy the text to the clipboard");
-            if (Settings.ShowEditCard && _card is not null) _card.ShowText(image, outcome.Text, outcome.Lines);
-            else if (outcome.Found) Notify(L.T("Text copied"), Preview(outcome.Text));
+            if (Settings.ShowEditCard && _card is not null) _card.ShowText(image, outcome.Text, outcome.Lines, engine);
+            else if (outcome.Found) Notify(engine is null ? L.T("Text copied") : $"{L.T("Text copied")} · {engine}", Preview(outcome.Text));
             else Notify(L.T("No text found"), L.T("Try a bigger area, or zoom in on small text."));
             if (outcome.Found && from is { } rect) LaunchComet(new Point(rect.CenterX, rect.CenterY));
             return outcome;
