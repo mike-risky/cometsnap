@@ -15,7 +15,8 @@ public sealed record OcrOutcome(string Text, int Lines, string? Language, bool E
 }
 
 /// <summary>
-/// Reads the text in an image with the OCR engine built into Windows (Windows.Media.Ocr).
+/// Reads the text in an image with the OCR engine built into Windows (Windows.Media.Ocr), or with
+/// Snipping Tool's OneOCR engine when the user picked it in Settings (see <see cref="OneOcr"/>).
 /// Everything stays on the PC: no upload, no account. It uses the languages installed in
 /// Windows (Settings &gt; Time &amp; language), and works best on screen text at its normal size.
 /// </summary>
@@ -51,17 +52,27 @@ public static class OcrService
         return _engine;
     }
 
-    public static async Task<OcrOutcome> RecognizeAsync(BitmapSource image)
-    {
-        var engine = Engine();
-        if (engine is null) return new OcrOutcome("", 0, null, EngineMissing: true);
+    /// <summary>Tall images go to OneOCR in bands of this many rows, cut on empty rows.</summary>
+    private const int OneOcrBandRows = 2400;
 
+    /// <summary>
+    /// Reads the text in <paramref name="image"/>. With <paramref name="oneOcrFolder"/> set, Snipping Tool's
+    /// OneOCR engine reads it; if that engine can't start or fails, Windows' OCR quietly takes over.
+    /// </summary>
+    public static async Task<OcrOutcome> RecognizeAsync(BitmapSource image, string? oneOcrFolder = null)
+    {
         var source = image.Format == PixelFormats.Bgra32 ? image : new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
         var width = source.PixelWidth;
         var height = source.PixelHeight;
         var stride = width * 4;
         var pixels = new byte[stride * height];
         source.CopyPixels(pixels, stride, 0);
+
+        if (oneOcrFolder is not null && await Task.Run(() => WithOneOcr(pixels, width, height, oneOcrFolder)) is { } fromOneOcr)
+            return fromOneOcr;
+
+        var engine = Engine();
+        if (engine is null) return new OcrOutcome("", 0, null, EngineMissing: true);
 
         var max = (int)OcrEngine.MaxImageDimension;
         var scale = Math.Max(width, height) < UpscaleBelow ? 2 : 1;
@@ -105,6 +116,23 @@ public static class OcrService
 
         var text = OcrText.Join(lines);
         return new OcrOutcome(text, lines.Count, engine.RecognizerLanguage?.LanguageTag, EngineMissing: false);
+    }
+
+    /// <summary>OneOCR, band by band. Null when it could not read the image (the caller falls back).</summary>
+    private static OcrOutcome? WithOneOcr(byte[] pixels, int width, int height, string folder)
+    {
+        if (width > OneOcr.MaxSide) return null;
+        var stride = width * 4;
+        var lines = new List<RecognizedLine>();
+        foreach (var (start, length) in OcrText.Bands(EmptyRows(pixels, width, height), OneOcrBandRows))
+        {
+            var band = new byte[stride * length];
+            Buffer.BlockCopy(pixels, start * stride, band, 0, band.Length);
+            var found = OneOcr.Recognize(band, width, length, folder);
+            if (found is null) return null;
+            foreach (var line in found) lines.Add(line with { Top = line.Top + start });
+        }
+        return new OcrOutcome(OcrText.Join(lines), lines.Count, "OneOCR", EngineMissing: false);
     }
 
     private static async Task AddLines(OcrEngine engine, byte[] bgra, int width, int height, double toImage, int offsetY, List<RecognizedLine> into)

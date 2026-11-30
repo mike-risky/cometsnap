@@ -479,9 +479,28 @@ public sealed class CometApp : Application
     // ------------------------------------------------------------------ copy text (OCR)
 
     private bool _reading;
+    private bool _triedOneOcrCopy;
+
+    /// <summary>Cometsnap's own copy of Snipping Tool's OneOCR files (Snipping Tool's folder is locked).</summary>
+    public string OneOcrCopyFolder => Path.Combine(Paths.DataDirectory, "OneOCR");
+
+    /// <summary>Where OneOCR's files are, when the user picked OneOCR and the files are there; else null (Windows' OCR).</summary>
+    public string? OneOcrFolderInUse()
+    {
+        if (!Settings.UseOneOcr) return null;
+        var folder = OneOcr.FindFolder(Settings.OneOcrFolder, OneOcrCopyFolder);
+        if (folder is null && !_triedOneOcrCopy)
+        {
+            // Picked OneOCR but its files are gone: copy them again from Snipping Tool for next time.
+            _triedOneOcrCopy = true;
+            Log.Info("OneOCR: files not found, Windows' OCR reads this one");
+            _ = OneOcr.CopyFromSnippingToolAsync(OneOcrCopyFolder);
+        }
+        return folder;
+    }
 
     /// <summary>
-    /// Reads the text in an image with Windows' own OCR and puts it on the clipboard. The Copied
+    /// Reads the text in an image (Windows' own OCR, or Snipping Tool's OneOCR when picked) and puts it on the clipboard. The Copied
     /// card shows what was found; a click on it opens the text to pick just a part.
     /// </summary>
     public async Task<OcrOutcome?> CopyTextAsync(System.Windows.Media.Imaging.BitmapSource image, Cometsnap.Core.Geometry.PixelRect? from)
@@ -492,7 +511,7 @@ public sealed class CometApp : Application
         {
             var sw = Stopwatch.StartNew();
             if (Settings.ShowEditCard) _card?.ShowReading(image);
-            var outcome = await OcrService.RecognizeAsync(image);
+            var outcome = await OcrService.RecognizeAsync(image, OneOcrFolderInUse());
             Log.Info($"OCR: {outcome.Lines} lines, {outcome.Text.Length} chars in {sw.ElapsedMilliseconds} ms ({outcome.Language})");
             if (outcome.EngineMissing)
             {

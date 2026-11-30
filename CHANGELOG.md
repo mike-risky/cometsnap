@@ -7,6 +7,17 @@ Downloads are on the [Releases page](https://github.com/mike-risky/cometsnap/rel
 Changes merged after the last release show up under "Latest build" first: they are already in the
 `nightly`, `macos-nightly` and `linux-nightly` builds and become part of the next numbered release.
 
+## Latest build (coming in the next release)
+
+### New
+- **OneOCR for Copy text (Windows).** Settings > Capturing > Text recognition now offers a second engine: OneOCR, the
+  one inside Windows 11's Snipping Tool. It reads handwriting and tricky text better than Windows' classic OCR. One
+  click copies it from your own Snipping Tool (its folder is locked, so Cometsnap keeps a copy in its data folder), or
+  choose a folder that holds `oneocr.dll`, `oneocr.onemodel` and `onnxruntime.dll`. Cometsnap never ships Microsoft's
+  files. Windows OCR stays the default, and if OneOCR can't run, Windows OCR quietly reads instead. Thanks to the Reddit
+  user who suggested it, and to the people who worked out how to call OneOCR (b1tg/win11-oneocr, AuroraWright/oneocr,
+  wangfu91/oneocr-rs).
+
 ## v1.6.0 — 29 November 2026
 
 ### New

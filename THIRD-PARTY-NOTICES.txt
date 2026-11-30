@@ -42,6 +42,14 @@ Windows (Setup and portable Cometsnap.exe)
       https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT
       https://github.com/dotnet/wpf/blob/main/THIRD-PARTY-NOTICES.TXT
   - The installer is made with Inno Setup (https://jrsoftware.org/isinfo.php).
+  - OneOCR (optional Copy text engine): Cometsnap does NOT include any of
+    Microsoft's OneOCR files (oneocr.dll, oneocr.onemodel, onnxruntime.dll).
+    It uses the copy that comes with the Snipping Tool already on your PC.
+    How to call oneocr.dll was worked out and shared by the community; our
+    C# code is written from their findings, with thanks:
+      b1tg/win11-oneocr ........ https://github.com/b1tg/win11-oneocr
+      AuroraWright/oneocr ...... https://github.com/AuroraWright/oneocr
+      wangfu91/oneocr-rs ....... MIT, https://github.com/wangfu91/oneocr-rs
 
 macOS (Cometsnap.app)
   - Only the Bungee fonts and Material Design Icons above. Everything else
@@ -114,6 +122,9 @@ notice is listed with it; the license text that applies to all of them follows.
 * SkiaSharp, HarfBuzzSharp (Linux)
   Copyright (c) 2015-2016 Xamarin, Inc.
   Copyright (c) 2017-2018 Microsoft Corporation.
+
+* oneocr-rs, a reference for calling OneOCR (Windows; no code shipped as is)
+  Copyright (c) 2025 Fu Wang
 
 * .NET runtime, System.IO.Pipelines and WPF (in the Windows portable build and
   the Linux builds; Windows Setup uses the .NET Desktop Runtime from Microsoft)

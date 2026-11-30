@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Cometsnap.App.Services;
 using Cometsnap.App.Theme;
 using Cometsnap.Core.Styling;
 using Cometsnap.Core.Input;
@@ -118,6 +119,8 @@ public sealed class SettingsWindow : Window
         if (S.Playful)
             stack.Children.Add(Switch(L.T("Comet animation"), L.T("The comet flies your capture into the tray."), S.ShowCometAnimation, v => S.ShowCometAnimation = v));
         stack.Children.Add(Switch(L.T("Detect windows under the mouse"), L.T("Click a window to capture just that window."), S.WindowDetection, v => S.WindowDetection = v));
+        stack.Children.Add(Label(L.T("Text recognition (Copy text)")));
+        stack.Children.Add(OcrEngineRow());
 
         // ---- share-ready style
         Section(stack, L.T("Share-ready style"));
@@ -471,6 +474,90 @@ public sealed class SettingsWindow : Window
             }));
         panel.Children.Add(buttons);
         return panel;
+    }
+
+    // ------------------------------------------------------------------ text recognition engine
+
+    private bool _copyingOneOcr;
+    private string? _oneOcrNote;
+
+    /// <summary>Windows OCR or OneOCR (Snipping Tool's engine), and where OneOCR's files come from.</summary>
+    private UIElement OcrEngineRow()
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = L.T("OneOCR is the engine inside Windows 11's Snipping Tool. It reads handwriting and tricky text better. If it can't run, Windows OCR reads instead."),
+            Foreground = SpaceTheme.DustBrush, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 10),
+        });
+        panel.Children.Add(Chips(new[] { (0, L.T("Windows OCR")), (1, L.T("OneOCR (Snipping Tool)")) }, S.UseOneOcr ? 1 : 0, v =>
+        {
+            S.OcrEngine = v == 1 ? "oneocr" : "windows";
+            _oneOcrNote = null;
+            if (v == 1 && OneOcr.FindFolder(S.OneOcrFolder, _app.OneOcrCopyFolder) is null) CopyOneOcr();
+        }));
+        if (!S.UseOneOcr) return panel;
+
+        var folder = OneOcr.FindFolder(S.OneOcrFolder, _app.OneOcrCopyFolder);
+        var status = _copyingOneOcr ? L.T("Copying from Snipping Tool…")
+            : folder is not null ? L.F("✓ Ready: {0}", folder)
+            : L.T("Not set up yet. Copy it from Snipping Tool, or choose a folder that holds oneocr.dll, oneocr.onemodel and onnxruntime.dll.");
+        panel.Children.Add(new TextBlock
+        {
+            Text = status, TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 2, 0, 0),
+            Foreground = folder is not null && !_copyingOneOcr ? SpaceTheme.StarWhiteBrush : SpaceTheme.SunBrush,
+        });
+        if (_oneOcrNote is not null)
+            panel.Children.Add(new TextBlock { Text = _oneOcrNote, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = SpaceTheme.SunBrush, Margin = new Thickness(0, 4, 0, 0) });
+
+        var buttons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        buttons.Children.Add(Pill(L.T("Copy from Snipping Tool"), primary: folder is null, CopyOneOcr));
+        buttons.Children.Add(Pill(L.T("Choose folder…"), primary: false, () =>
+        {
+            var dialog = new Microsoft.Win32.OpenFolderDialog { Title = L.T("Pick the folder with oneocr.dll, oneocr.onemodel and onnxruntime.dll") };
+            if (dialog.ShowDialog(this) != true) return;
+            if (OneOcr.HasFiles(dialog.FolderName))
+            {
+                S.OneOcrFolder = dialog.FolderName;
+                _oneOcrNote = null;
+                _app.TrySaveSettings();
+            }
+            else _oneOcrNote = L.T("This folder doesn't have all three files: oneocr.dll, oneocr.onemodel and onnxruntime.dll.");
+            Build();
+        }));
+        if (!string.IsNullOrWhiteSpace(S.OneOcrFolder))
+            buttons.Children.Add(Pill(L.T("Back to default"), primary: false, () =>
+            {
+                S.OneOcrFolder = "";
+                _app.TrySaveSettings();
+                Build();
+            }));
+        panel.Children.Add(buttons);
+        return panel;
+    }
+
+    /// <summary>One click: copies the three OneOCR files from Snipping Tool into Cometsnap's data folder.</summary>
+    private async void CopyOneOcr()
+    {
+        if (_copyingOneOcr) return;
+        _copyingOneOcr = true;
+        _oneOcrNote = null;
+        _ = Dispatcher.BeginInvoke(() => Build());
+        var result = await OneOcr.CopyFromSnippingToolAsync(_app.OneOcrCopyFolder);
+        _copyingOneOcr = false;
+        _oneOcrNote = result switch
+        {
+            OneOcr.CopyResult.Copied => null,
+            OneOcr.CopyResult.NoSnippingTool => L.T("Snipping Tool wasn't found. Get it from the Microsoft Store (Windows 11), or choose a folder that holds the three files."),
+            OneOcr.CopyResult.Denied => L.T("Windows didn't let Cometsnap read Snipping Tool's folder. Choose a folder that holds the three files instead."),
+            _ => L.T("The copy didn't work. Try again, or choose a folder that holds the three files."),
+        };
+        if (result == OneOcr.CopyResult.Copied && !string.IsNullOrWhiteSpace(S.OneOcrFolder) && !OneOcr.HasFiles(S.OneOcrFolder))
+        {
+            S.OneOcrFolder = "";
+            _app.TrySaveSettings();
+        }
+        if (IsLoaded) Build();
     }
 
     // ------------------------------------------------------------------ file name

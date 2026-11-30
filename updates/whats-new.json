@@ -1,6 +1,31 @@
 {
   "//": "Short lines for the in-app 'Cometsnap X is here' card, in all 8 languages, newest first. 'latest' is what the next release adds: rename it to the version number (e.g. \"1.4.0\") when you tag the release, together with CHANGELOG.md, and start a new empty 'latest'. At most 2 or 3 short lines per version.",
-  "latest": {},
+  "latest": {
+    "en": [
+      "Copy text can now use OneOCR, the engine inside Windows 11's Snipping Tool, for handwriting and tricky text (Settings > Capturing)."
+    ],
+    "fr": [
+      "Copier le texte peut maintenant utiliser OneOCR, le moteur de l’Outil Capture de Windows 11, pour l’écriture manuscrite et les textes difficiles (Paramètres > Capture)."
+    ],
+    "de": [
+      "Text kopieren kann jetzt OneOCR nutzen, die Engine im Snipping Tool von Windows 11, für Handschrift und schwierigen Text (Einstellungen > Aufnehmen)."
+    ],
+    "it": [
+      "Copia testo ora può usare OneOCR, il motore dello Strumento di cattura di Windows 11, per la scrittura a mano e i testi difficili (Impostazioni > Cattura)."
+    ],
+    "es": [
+      "Copiar texto ya puede usar OneOCR, el motor de la Herramienta Recortes de Windows 11, para escritura a mano y textos difíciles (Ajustes > Captura)."
+    ],
+    "pt": [
+      "Copiar texto agora pode usar o OneOCR, o motor da Ferramenta de Captura do Windows 11, para escrita à mão e textos difíceis (Configurações > Captura)."
+    ],
+    "zh": [
+      "复制文字现在可以使用 OneOCR（Windows 11 截图工具内置的引擎），更擅长手写和难认的文字（设置 > 截图）。"
+    ],
+    "hi": [
+      "टेक्स्ट कॉपी अब OneOCR इस्तेमाल कर सकता है, Windows 11 के Snipping Tool का इंजन, हाथ की लिखावट और मुश्किल टेक्स्ट के लिए (सेटिंग्स > कैप्चर करना)।"
+    ]
+  },
   "1.6.0": {
     "en": [
       "QR code maker: a new button in the tray makes styled QR codes (link, Wi-Fi, contact…) with your colors and logo, saved as PNG or SVG."
