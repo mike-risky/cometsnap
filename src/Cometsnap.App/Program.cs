@@ -12,6 +12,10 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+#if PORTABLE_FLAVOR
+        // The portable download keeps everything beside the exe (see Core/Storage/AppPaths.cs).
+        Cometsnap.Core.Storage.AppPaths.PortableBuild = true;
+#endif
         using var mutex = new Mutex(initiallyOwned: true, MutexName, out var isFirstInstance);
         if (!isFirstInstance)
         {
@@ -66,6 +70,17 @@ public static class Program
     public static void RecordInstance()
     {
         try { File.WriteAllText(InstanceFile, Environment.ProcessId.ToString()); }
+        catch { /* only used to find us later */ }
+    }
+
+    /// <summary>Portable cleans up after itself: the instance note goes when it quits.</summary>
+    public static void ForgetInstance()
+    {
+        try
+        {
+            if (File.Exists(InstanceFile) && File.ReadAllText(InstanceFile).Trim() == Environment.ProcessId.ToString())
+                File.Delete(InstanceFile);
+        }
         catch { /* only used to find us later */ }
     }
 

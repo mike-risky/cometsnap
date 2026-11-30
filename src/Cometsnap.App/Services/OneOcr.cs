@@ -54,23 +54,17 @@ public static unsafe class OneOcr
     {
         try
         {
-            var manager = new Windows.Management.Deployment.PackageManager();
-            var best = manager.FindPackagesForUser(string.Empty, SnippingToolFamily)
-                .Select(p =>
-                {
-                    var v = p.Id.Version;
-                    return (Version: new Version(v.Major, v.Minor, v.Build, v.Revision), Path: Path.Combine(p.InstalledLocation.Path, "SnippingTool"));
-                })
-                .Where(p => HasFiles(p.Path))
-                .OrderByDescending(p => p.Version)
-                .FirstOrDefault();
-            return best.Path;
+            foreach (var (_, path) in Cometsnap.Core.Native.PackagePaths.ForFamily(SnippingToolFamily))
+            {
+                var folder = Path.Combine(path, "SnippingTool");
+                if (HasFiles(folder)) return folder;
+            }
         }
         catch (Exception ex)
         {
             Log.Info($"OneOCR: could not look up Snipping Tool ({ex.Message})");
-            return null;
         }
+        return null;
     }
 
     public enum CopyResult { Copied, NoSnippingTool, Denied, Failed }

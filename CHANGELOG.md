@@ -7,7 +7,19 @@ Downloads are on the [Releases page](https://github.com/mike-risky/cometsnap/rel
 Changes merged after the last release show up under "Latest build" first: they are already in the
 `nightly`, `macos-nightly` and `linux-nightly` builds and become part of the next numbered release.
 
-## Latest build (coming in the next release)
+## Latest build
+
+### Improved
+- **A truly portable Windows version.** `Cometsnap-x64.exe` / `Cometsnap-arm64.exe` now keep everything (settings,
+  captures, logs) in a `CometsnapData` folder right next to the exe, so it runs from a USB stick and nothing goes to
+  AppData. It leaves no trace on the PC by default: it doesn't start with Windows and doesn't touch Snipping Tool or
+  other capture tools unless you turn that on (Print Screen still opens Cometsnap while it runs). Delete the exe and
+  its folder and it's all gone. On its first start it takes your existing Cometsnap settings along. **Update now**
+  swaps in the new version right where it is.
+- **Much smaller Windows downloads.** The portable exe is now about **9 MB instead of 83 MB**: it no longer carries its
+  own copy of .NET (it uses the .NET 10 Desktop Runtime most PCs have, and Setup installs it too; if it's missing,
+  Windows offers the download). Copy text now talks to Windows' OCR engine directly instead of through a 24 MB
+  Microsoft bridge, which also brings the installer down from 8 MB to **5 MB**.
 
 ### New
 - **OneOCR for Copy text (Windows).** Settings > Capturing > Text recognition now offers a second engine: OneOCR, the

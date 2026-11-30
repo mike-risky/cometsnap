@@ -88,11 +88,27 @@ public sealed class SettingsWindow : Window
             _app.SetMinimalMode(v);
             Dispatcher.BeginInvoke(() => Build()); // after this click: the whole window in the new look
         }));
-        stack.Children.Add(Switch(L.T("Start with Windows"), L.T("So Print Screen always works, right after you log in."), S.StartWithWindows, v =>
+        var portable = _app.Paths.IsPortable;
+        stack.Children.Add(Switch(L.T("Start with Windows"),
+            portable ? L.T("Off in portable Cometsnap, so it leaves nothing on this PC. Turn it on if this is your own PC.")
+                     : L.T("So Print Screen always works, right after you log in."),
+            S.StartWithWindows, v =>
         {
             S.StartWithWindows = v;
             _app.ApplyStartWithWindows(userAsked: true);
         }));
+        if (portable)
+        {
+            stack.Children.Add(new TextBlock
+            {
+                Text = L.T("Portable Cometsnap: settings, captures and logs live in the CometsnapData folder next to Cometsnap. Take both along on a USB stick, or delete them and nothing is left behind."),
+                Foreground = SpaceTheme.DustBrush, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 6),
+            });
+            var open = Link(L.T("Open the CometsnapData folder"), _app.OpenDataFolder);
+            open.Margin = new Thickness(0, 0, 0, 12);
+            open.HorizontalAlignment = HorizontalAlignment.Left;
+            stack.Children.Add(open);
+        }
         stack.Children.Add(Switch(L.T("Sound on capture"), L.T("A soft click when a capture lands."), S.PlaySounds, v => S.PlaySounds = v));
         if (S.Playful)
         {

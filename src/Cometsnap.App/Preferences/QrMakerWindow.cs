@@ -318,7 +318,7 @@ public sealed class QrMakerWindow : StudioWindow
         if (_empty || Final() is not { } image) return;
         try
         {
-            var dir = Path.Combine(Path.GetTempPath(), "Cometsnap");
+            var dir = _app.Paths.TempDirectory;
             Directory.CreateDirectory(dir);
             var path = Path.Combine(dir, SuggestedName() + ".png");
             File.WriteAllBytes(path, QrPictures.Png(image));

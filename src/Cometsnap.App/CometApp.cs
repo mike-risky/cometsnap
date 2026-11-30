@@ -101,7 +101,10 @@ public sealed class CometApp : Application
         // must open as fast as the rest, so opt out (no cost while Cometsnap is idle).
         Win32.DisableExecutionSpeedThrottling();
 
+        var firstRun = !File.Exists(Paths.SettingsFile);
+        var tookSettingsAlong = firstRun && Paths.IsPortable && TakeSettingsAlong();
         Settings = AppSettings.Load(Paths.SettingsFile);
+        if (firstRun && Paths.IsPortable) UsePortableDefaults(tookSettingsAlong);
         L.Use(Settings.Language);
         UseMinimalLook(Settings.MinimalMode);
         Theme.CaptureLook.Use(Settings.CaptureTheme);
@@ -155,7 +158,7 @@ public sealed class CometApp : Application
         var printScreenOk = RegisterHotkeys(announce: Settings.ReplaceOfferAnswered);
 
         ListenForOtherLaunches();
-        var fromInstaller = TakeInstallerChoices();
+        var fromInstaller = !Paths.IsPortable && TakeInstallerChoices();
         ApplyStartWithWindows(userAsked: fromInstaller);
         Log.Info($"Started in {sw.ElapsedMilliseconds} ms");
 
@@ -166,7 +169,46 @@ public sealed class CometApp : Application
         // Started by Setup after an in-app update: say it worked.
         if (e.Args.Any(a => a.Equals("--updated", StringComparison.OrdinalIgnoreCase)))
             Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
-                Notify(L.F("Cometsnap {0} is installed", Version), L.T("It lives here in the tray. Press Print Screen to capture.")));
+                Notify(Paths.IsPortable ? L.F("Cometsnap {0} is here", Version) : L.F("Cometsnap {0} is installed", Version),
+                    L.T("It lives here in the tray. Press Print Screen to capture.")));
+    }
+
+    /// <summary>
+    /// First start of portable Cometsnap: when this PC already has Cometsnap settings (an earlier
+    /// download or the installed app), copy them into the portable folder so nothing has to be set up
+    /// again. Only reads AppData, never writes there. Returns true when settings were copied.
+    /// </summary>
+    private bool TakeSettingsAlong()
+    {
+        try
+        {
+            if (!File.Exists(Paths.UserSettingsFile)) return false;
+            File.Copy(Paths.UserSettingsFile, Paths.SettingsFile, overwrite: false);
+            Log.Info("Portable: took the settings from AppData along");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Could not take the settings along", ex);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Portable leaves no trace on the PC unless you ask: it doesn't start with Windows and doesn't
+    /// change other capture tools (both stay one click away, in Settings and the tray menu). Print
+    /// Screen still opens Cometsnap while it runs: the keyboard hook lives only in this process.
+    /// </summary>
+    private void UsePortableDefaults(bool tookSettingsAlong)
+    {
+        var exe = Environment.ProcessPath ?? "";
+        // Settings copied from an earlier portable download that already starts with Windows from
+        // this very file keep doing so; anything else starts off.
+        Settings.StartWithWindows = tookSettingsAlong && Settings.StartWithWindows
+            && exe.Length > 0 && CaptureTools.IsCometsnapStartingWithWindows(exe);
+        if (!tookSettingsAlong) Settings.TakeOverPrintScreen = true;
+        Settings.ReplaceOfferAnswered = true;
+        Log.Info($"Portable first start (settings taken along: {tookSettingsAlong})");
     }
 
     /// <summary>
@@ -199,7 +241,9 @@ public sealed class CometApp : Application
     {
         var exe = Environment.ProcessPath ?? "";
         if (exe.Length == 0 || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return;
-        CaptureTools.SetCometsnapStartsWithWindows(exe, Settings.StartWithWindows, overrideTaskManager: userAsked);
+        // Portable only ever removes its own entry, never the installed Cometsnap's.
+        CaptureTools.SetCometsnapStartsWithWindows(exe, Settings.StartWithWindows, overrideTaskManager: userAsked,
+            removeOnlyOwn: Paths.IsPortable);
     }
 
     /// <summary>
@@ -826,6 +870,13 @@ public sealed class CometApp : Application
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{CapturesFolder}\"") { UseShellExecute = true });
     }
 
+    /// <summary>Portable: the CometsnapData folder beside the exe.</summary>
+    public void OpenDataFolder()
+    {
+        Directory.CreateDirectory(Paths.DataDirectory);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Paths.DataDirectory}\"") { UseShellExecute = true });
+    }
+
     public void OpenSettingsFile()
     {
         TrySaveSettings();
@@ -849,6 +900,11 @@ public sealed class CometApp : Application
         _tray?.Dispose();
         _host?.Dispose();
         Log.Info("Cometsnap exiting");
+        if (Paths?.IsPortable == true)
+        {
+            Paths.ClearTemp();
+            Program.ForgetInstance();
+        }
         base.OnExit(e);
     }
 
