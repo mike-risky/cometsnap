@@ -230,7 +230,6 @@ final class EditCard: NSPanel {
     /// The T button: read the text in the capture.
     var onText: ((CGImage, CGFloat) -> Void)?
     /// A click on the card of a text capture: show the text.
-    var onShowText: ((String) -> Void)?
     /// The ✨ button: style this capture (saved file if known, raw capture, scale).
     var onStyle: ((URL?, CGImage, CGFloat) -> Void)?
     /// "Open link" on a scanned QR code: only on a click, never on its own.
@@ -457,10 +456,9 @@ final class EditCard: NSPanel {
         recognized = text
         textButton.isHidden = true
         styleButton.isHidden = true
-        editButton.isHidden = text.isEmpty
-        editButton.update(title: L.t("Show"), symbol: "eye")
-        editButton.toolTip = L.t("See the text and copy just a part")
-        root?.toolTip = text.isEmpty ? nil : L.t("Click to see the text")
+        // The text goes straight to the clipboard: no button to show it again.
+        editButton.isHidden = true
+        root?.toolTip = nil
         let firstLine = text.split(separator: "\n").first.map { String($0) } ?? ""
         titleLabel.stringValue = text.isEmpty ? L.t("NO TEXT FOUND") : L.t("TEXT COPIED!")
         detail.stringValue = text.isEmpty ? L.t("Try a bigger area") : lines == 1 ? firstLine : L.f("{0} lines · {1}", lines, firstLine)
@@ -583,10 +581,7 @@ final class EditCard: NSPanel {
     private func edit() {
         hideTimer?.invalidate()
         orderOut(nil)
-        if let recognized {
-            if !recognized.isEmpty { onShowText?(recognized) }
-            return
-        }
+        if recognized != nil { return } // text is already on the clipboard: a click just closes the card
         if fileOnly, let url { onOpen?(url); return }
         if let image { onEdit?(url, image, scale) }
     }

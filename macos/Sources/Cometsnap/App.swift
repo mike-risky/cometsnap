@@ -33,7 +33,6 @@ final class AppController: NSObject, NSApplicationDelegate {
     private(set) var capture: CaptureController!
     private(set) var recorder: Recorder!
     private(set) var scrolling: ScrollingCapture!
-    private var textWindows: [TextWindow] = []
     private var reading = false
     private(set) var editCard: EditCard!
     private var editors: [EditorWindow] = []
@@ -146,7 +145,6 @@ final class AppController: NSObject, NSApplicationDelegate {
         card.onText = { [weak self] image, scale in self?.copyText(image, scale: scale, from: nil) }
         card.onCopyCode = { text in Clipboard.copyText(text) }
         card.onOpenLink = { link in if let safe = CodeLinks.linkOf(link), let url = URL(string: safe) { NSWorkspace.shared.open(url) } }
-        card.onShowText = { [weak self] text in self?.showText(text) }
         card.onStyle = { [weak self] url, raw, scale in self?.styleOneShot(url: url, raw: raw, scale: scale) }
         return card
     }
@@ -303,15 +301,6 @@ final class AppController: NSObject, NSApplicationDelegate {
         }
     }
 
-    func showText(_ text: String) {
-        let w = TextWindow(text: text)
-        textWindows.append(w)
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
-            DispatchQueue.main.async { self?.textWindows.removeAll { $0 === w } }
-        }
-        NSApp.activate()
-        w.makeKeyAndOrderFront(nil)
-    }
 
     // MARK: captures
 

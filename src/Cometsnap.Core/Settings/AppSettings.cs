@@ -40,6 +40,18 @@ public sealed class AppSettings
     public string TextHotkey { get; set; } = "Ctrl+Alt+T";
     public string QrHotkey { get; set; } = "Ctrl+Alt+Q";
 
+    /// <summary>
+    /// Engine for Copy text on Windows: "windows" (Windows' own OCR, the default) or "oneocr" (the engine
+    /// inside Windows 11's Snipping Tool, better at handwriting). OneOCR falls back to Windows' OCR when it can't run.
+    /// </summary>
+    public string OcrEngine { get; set; } = "windows";
+
+    /// <summary>Folder with oneocr.dll, oneocr.onemodel and onnxruntime.dll. Empty = Cometsnap's own copy (OneOCR in the data folder).</summary>
+    public string OneOcrFolder { get; set; } = "";
+
+    [JsonIgnore]
+    public bool UseOneOcr => string.Equals(OcrEngine, "oneocr", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Folder for captures. Empty = default (Pictures\Cometsnap or beside the exe in portable mode).</summary>
     public string CapturesFolder { get; set; } = "";
 

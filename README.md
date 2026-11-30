@@ -132,7 +132,11 @@ see [`macos/`](macos/README.md) and [`linux/`](linux/) for their details.
   Ctrl+Alt+Print Screen opens the capture with a reminder of how it works
 - **Copy text (OCR)** (Ctrl+Alt+T): drag over any text on screen and the text lands on the clipboard. Also the **T**
   button on the Copied card and **Copy text** in the editor. Uses the OCR built into Windows, offline: nothing is uploaded.
-  Click the card to see the text and copy just a part
+  Prefer another engine? Settings > Capturing > Text recognition lets you pick **OneOCR**, the engine inside Windows 11's
+  Snipping Tool, which reads handwriting and tricky text better. One click copies it from your Snipping Tool (Cometsnap
+  never ships Microsoft's files), or point it to a folder with `oneocr.dll`, `oneocr.onemodel` and `onnxruntime.dll`.
+  If it can't run, Windows' OCR quietly takes over.
+  No window pops up: the text goes straight to the clipboard.
 - **QR codes**: when a capture has a QR code in it, the Copied card offers **Copy QR** and, for web links, **Open link**
   (the screenshot stays on the clipboard; turn it off in Settings). **Scan a QR code** (Ctrl+Alt+Q, or the tray menu):
   drag over a QR code (or a barcode) and what it holds lands on the clipboard right away, read offline. A web link gets an **Open link** button on the Copied card; nothing opens on its own.

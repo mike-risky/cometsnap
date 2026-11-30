@@ -21,6 +21,17 @@ Changes merged after the last release show up under "Latest build" first: they a
   Windows offers the download). Copy text now talks to Windows' OCR engine directly instead of through a 24 MB
   Microsoft bridge, which also brings the installer down from 8 MB to **5 MB**.
 
+### New
+- **OneOCR for Copy text (Windows).** Settings > Capturing > Text recognition now offers a second engine: OneOCR, the
+  one inside Windows 11's Snipping Tool. It reads handwriting and tricky text better than Windows' classic OCR. One
+  click copies it from your own Snipping Tool (its folder is locked, so Cometsnap keeps a copy in its data folder), or
+  choose a folder that holds `oneocr.dll`, `oneocr.onemodel` and `onnxruntime.dll`. Cometsnap never ships Microsoft's
+  files. Windows OCR stays the default, and if OneOCR can't run, Windows OCR quietly reads instead. Thanks to the Reddit
+  user who suggested it, and to the people who worked out how to call OneOCR (b1tg/win11-oneocr, AuroraWright/oneocr,
+  wangfu91/oneocr-rs). If Snipping Tool isn't installed, Settings says so and offers a Microsoft Store button.
+- **Copy text is quicker to use (Windows and Mac).** The text goes straight to the clipboard and no text window opens
+  anymore, not even when you click the Copied card.
+
 ## v1.6.0 — 29 November 2026
 
 ### New

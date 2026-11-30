@@ -523,9 +523,30 @@ public sealed class CometApp : Application
     // ------------------------------------------------------------------ copy text (OCR)
 
     private bool _reading;
+    private bool _triedOneOcrCopy;
+
+    /// <summary>Cometsnap's own copy of Snipping Tool's OneOCR files (Snipping Tool's folder is locked).</summary>
+    public string OneOcrCopyFolder => Path.Combine(Paths.DataDirectory, "OneOCR");
+
+    /// <summary>Where OneOCR's files are, when the user picked OneOCR and the files are there; else null (Windows' OCR).</summary>
+    public string? OneOcrFolderInUse()
+    {
+        if (!Settings.UseOneOcr) return null;
+        var folder = OneOcr.FindFolder(Settings.OneOcrFolder, OneOcrCopyFolder);
+        if (folder is null && !_triedOneOcrCopy)
+        {
+            // Picked OneOCR but its files are gone: copy them again from Snipping Tool for next time.
+            _triedOneOcrCopy = true;
+            Log.Info("OneOCR: files not found, Windows' OCR reads this one");
+            _ = OneOcr.CopyFromSnippingToolAsync(OneOcrCopyFolder).ContinueWith(
+                t => Log.Info($"OneOCR: copy from Snipping Tool: {(t.IsFaulted ? t.Exception?.GetBaseException().Message : t.Result.ToString())}"),
+                TaskScheduler.Default);
+        }
+        return folder;
+    }
 
     /// <summary>
-    /// Reads the text in an image with Windows' own OCR and puts it on the clipboard. The Copied
+    /// Reads the text in an image (Windows' own OCR, or Snipping Tool's OneOCR when picked) and puts it on the clipboard. The Copied
     /// card shows what was found; a click on it opens the text to pick just a part.
     /// </summary>
     public async Task<OcrOutcome?> CopyTextAsync(System.Windows.Media.Imaging.BitmapSource image, Cometsnap.Core.Geometry.PixelRect? from)
@@ -536,7 +557,15 @@ public sealed class CometApp : Application
         {
             var sw = Stopwatch.StartNew();
             if (Settings.ShowEditCard) _card?.ShowReading(image);
-            var outcome = await OcrService.RecognizeAsync(image);
+            var oneOcr = OneOcrFolderInUse();
+            Log.Info($"Copy text: engine setting = {Settings.OcrEngine}, OneOCR folder = {oneOcr ?? "(none)"}, image {image.PixelWidth}x{image.PixelHeight}");
+            var outcome = await OcrService.RecognizeAsync(image, oneOcr);
+            // Picked OneOCR: say which engine really read it, so a quiet fallback is visible.
+            string? engine = !Settings.UseOneOcr ? null
+                : outcome.Language == "OneOCR" ? "OneOCR"
+                : L.T("Windows OCR (OneOCR didn't run)");
+            if (Settings.UseOneOcr && outcome.Language != "OneOCR")
+                Log.Info($"OneOCR did not read this one: {(oneOcr is null ? "files not found" : OneOcr.LastProblem ?? "unknown")}");
             Log.Info($"OCR: {outcome.Lines} lines, {outcome.Text.Length} chars in {sw.ElapsedMilliseconds} ms ({outcome.Language})");
             if (outcome.EngineMissing)
             {
@@ -546,8 +575,8 @@ public sealed class CometApp : Application
             }
             if (outcome.Found && !ClipboardService.SetText(outcome.Text))
                 Log.Error("Could not copy the text to the clipboard");
-            if (Settings.ShowEditCard && _card is not null) _card.ShowText(image, outcome.Text, outcome.Lines);
-            else if (outcome.Found) Notify(L.T("Text copied"), Preview(outcome.Text));
+            if (Settings.ShowEditCard && _card is not null) _card.ShowText(image, outcome.Text, outcome.Lines, engine);
+            else if (outcome.Found) Notify(engine is null ? L.T("Text copied") : $"{L.T("Text copied")} · {engine}", Preview(outcome.Text));
             else Notify(L.T("No text found"), L.T("Try a bigger area, or zoom in on small text."));
             if (outcome.Found && from is { } rect) LaunchComet(new Point(rect.CenterX, rect.CenterY));
             return outcome;
@@ -644,14 +673,6 @@ public sealed class CometApp : Application
     {
         var first = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
         return first.Length > 80 ? first[..80] + "…" : first;
-    }
-
-    /// <summary>Shows the recognized text in a small window, to copy only a part of it.</summary>
-    public void ShowRecognizedText(string text)
-    {
-        var window = new TextResultWindow(text);
-        window.Show();
-        window.Activate();
     }
 
     // ------------------------------------------------------------------ playful touches
@@ -783,7 +804,6 @@ public sealed class CometApp : Application
         card.TrimRequested += OpenTrimmer;
         card.TextRequested += image => _ = CopyTextAsync(image, null);
         card.StyleRequested += (path, raw) => _ = StyleOneShotAsync(path, raw);
-        card.ShowTextRequested += ShowRecognizedText;
         card.OpenLinkRequested += OpenLink;
         card.CopyCodeRequested += text => { if (!ClipboardService.SetText(text)) Log.Error("Could not copy the QR code"); };
         return card;

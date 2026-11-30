@@ -60,8 +60,6 @@ public sealed class EditCard : Window
     /// <summary>Raised with the saved path (if known) and the raw capture when ✨ Style is clicked.</summary>
     public event Action<string?, BitmapSource>? StyleRequested;
 
-    /// <summary>Raised with the recognized text when the card of a text capture is clicked.</summary>
-    public event Action<string>? ShowTextRequested;
 
     /// <summary>The user asked to open the web link of a scanned QR code (never opened on its own).</summary>
     public event Action<string>? OpenLinkRequested;
@@ -71,7 +69,6 @@ public sealed class EditCard : Window
 
     private const string PenIcon = "M10.5,2.5 L13.5,5.5 L5.5,13.5 H2.5 V10.5 Z M8.5,4.5 L11.5,7.5";
     private const string TextIcon = "M3,3.5 H13 M8,3.5 V13.5 M6,13.5 H10";
-    private const string EyeIcon = "M1.5,8 C4,3.5 12,3.5 14.5,8 C12,12.5 4,12.5 1.5,8 Z M8,8 m-2,0 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0";
     private const string ScissorsIcon = "M5,4.5 m-2,0 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M5,11.5 m-2,0 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M6.6,5.6 L14,12 M6.6,10.4 L14,4";
 
     public EditCard()
@@ -332,13 +329,13 @@ public sealed class EditCard : Window
         var reading = text is not null;
         _textButton.Visibility = video || reading ? Visibility.Collapsed : Visibility.Visible;
         _styleButton.Visibility = video || reading || !_canStyle ? Visibility.Collapsed : Visibility.Visible;
-        _editButton.Visibility = reading && text!.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        _editIcon.Data = Geometry.Parse(video ? ScissorsIcon : reading ? EyeIcon : PenIcon);
-        _editLabel.Text = video ? L.T("Trim") : reading ? L.T("Show") : L.T("Edit");
-        _editButton.ToolTip = video ? L.T("Trim the start and end, or cut parts out")
-            : reading ? L.T("See the text and copy just a part") : L.T("Open in the editor");
+        // Text goes straight to the clipboard: no button to show it again.
+        _editButton.Visibility = reading ? Visibility.Collapsed : Visibility.Visible;
+        _editIcon.Data = Geometry.Parse(video ? ScissorsIcon : PenIcon);
+        _editLabel.Text = video ? L.T("Trim") : L.T("Edit");
+        _editButton.ToolTip = video ? L.T("Trim the start and end, or cut parts out") : L.T("Open in the editor");
         _cardBorder.ToolTip = video ? L.T("Click to trim · Drag into any app")
-            : reading ? L.T("Click to see the text") : L.T("Click to edit · Drag into any app");
+            : reading ? null : L.T("Click to edit · Drag into any app");
     }
 
     /// <summary>The text of a capture is being read: shows the card with a "Reading" title until it is done.</summary>
@@ -354,7 +351,7 @@ public sealed class EditCard : Window
     }
 
     /// <summary>Shows what text recognition found (already on the clipboard).</summary>
-    public void ShowText(BitmapSource image, string text, int lines)
+    public void ShowText(BitmapSource image, string text, int lines, string? engine = null)
     {
         SetMode(recording: null, text: text);
         _image = image;
@@ -363,6 +360,7 @@ public sealed class EditCard : Window
         _title.Text = text.Length > 0 ? L.T("TEXT COPIED!") : L.T("NO TEXT FOUND");
         _detail.Text = text.Length == 0 ? L.T("Try a bigger area")
             : lines == 1 ? FirstLine(text) : L.F("{0} lines · {1}", lines, FirstLine(text));
+        if (engine is not null) _detail.Text = $"{engine} · {_detail.Text}";
         Present(fadeLater: true);
     }
 
@@ -471,8 +469,7 @@ public sealed class EditCard : Window
         _timer.Stop();
         Hide();
         if (_recording is { } recording) TrimRequested?.Invoke(recording);
-        else if (_text is { Length: > 0 } text) ShowTextRequested?.Invoke(text);
-        else if (_text is not null) return;
+        else if (_text is not null) return; // text is already on the clipboard: a click just closes the card
         else if (_image is { } image) EditRequested?.Invoke(_path, image);
     }
 
