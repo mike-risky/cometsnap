@@ -539,7 +539,9 @@ public sealed class CometApp : Application
             // Picked OneOCR but its files are gone: copy them again from Snipping Tool for next time.
             _triedOneOcrCopy = true;
             Log.Info("OneOCR: files not found, Windows' OCR reads this one");
-            _ = OneOcr.CopyFromSnippingToolAsync(OneOcrCopyFolder);
+            _ = OneOcr.CopyFromSnippingToolAsync(OneOcrCopyFolder).ContinueWith(
+                t => Log.Info($"OneOCR: copy from Snipping Tool: {(t.IsFaulted ? t.Exception?.GetBaseException().Message : t.Result.ToString())}"),
+                TaskScheduler.Default);
         }
         return folder;
     }

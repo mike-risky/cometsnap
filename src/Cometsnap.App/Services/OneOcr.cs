@@ -52,25 +52,97 @@ public static unsafe class OneOcr
     public static string? FindFolder(string? chosen, string ownCopy) =>
         HasFiles(chosen) ? chosen : HasFiles(ownCopy) ? ownCopy : null;
 
-    /// <summary>Snipping Tool's engine folder (inside the locked WindowsApps folder), or null when it is not installed.</summary>
+    /// <summary>
+    /// Snipping Tool's engine folder (inside the locked WindowsApps folder), or null when it is not installed.
+    /// Looks in every installed Snipping Tool package, newest first: first its "SnippingTool" subfolder, then
+    /// anywhere in the package (a few levels deep), because the files have moved between versions. Every
+    /// place it looks goes to the log, so a "not found" can be checked by hand.
+    /// </summary>
     public static string? SnippingToolFolder()
     {
+        var roots = new List<string>();
         try
         {
-            foreach (var (_, path) in Cometsnap.Core.Native.PackagePaths.ForFamily(SnippingToolFamily))
+            foreach (var (version, path) in Cometsnap.Core.Native.PackagePaths.ForFamily(SnippingToolFamily))
             {
-                var folder = Path.Combine(path, "SnippingTool");
-                var ok = HasFiles(folder);
-                Log.Info($"OneOCR: Snipping Tool at {folder}: {(ok ? "has the 3 files" : "files missing")}");
-                if (ok) return folder;
+                Log.Info($"OneOCR: Snipping Tool package {version} at {path}");
+                roots.Add(path);
             }
         }
         catch (Exception ex)
         {
             Log.Info($"OneOCR: could not look up Snipping Tool ({ex.Message})");
         }
+        if (roots.Count == 0)
+        {
+            Log.Info($"OneOCR: Windows lists no {SnippingToolFamily} package for this user");
+            // Second way: the WindowsApps folder itself (often not listable without admin rights).
+            try
+            {
+                var apps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps");
+                foreach (var dir in Directory.EnumerateDirectories(apps, "Microsoft.ScreenSketch_*_8wekyb3d8bbwe")
+                             .OrderByDescending(d => Cometsnap.Core.Native.PackagePaths.VersionOf(Path.GetFileName(d))))
+                {
+                    Log.Info($"OneOCR: found {dir} in WindowsApps");
+                    roots.Add(dir);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Info($"OneOCR: WindowsApps folder not listable ({ex.GetType().Name})");
+            }
+        }
+
+        foreach (var root in roots)
+        {
+            foreach (var folder in CandidateFolders(root))
+            {
+                var missing = Files.Where(f => !SafeExists(Path.Combine(folder, f))).ToArray();
+                Log.Info(missing.Length == 0
+                    ? $"OneOCR: {folder} has the 3 files"
+                    : $"OneOCR: {folder} is missing {string.Join(", ", missing)}");
+                if (missing.Length == 0) return folder;
+            }
+        }
         Log.Info("OneOCR: no Snipping Tool with the engine found");
         return null;
+    }
+
+    /// <summary>The package's "SnippingTool" folder, the package root, then every folder (up to 3 levels) holding oneocr.dll.</summary>
+    private static IEnumerable<string> CandidateFolders(string root)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in new[] { Path.Combine(root, "SnippingTool"), root })
+            if (Directory.Exists(f) && seen.Add(f)) yield return f;
+
+        var found = new List<string>();
+        try
+        {
+            var queue = new Queue<(string Dir, int Depth)>();
+            queue.Enqueue((root, 0));
+            while (queue.Count > 0)
+            {
+                var (dir, depth) = queue.Dequeue();
+                if (SafeExists(Path.Combine(dir, "oneocr.dll"))) found.Add(dir);
+                if (depth >= 3) continue;
+                string[] subs;
+                try { subs = Directory.GetDirectories(dir); }
+                catch (Exception ex) { Log.Info($"OneOCR: could not list {dir} ({ex.GetType().Name})"); continue; }
+                foreach (var sub in subs) queue.Enqueue((sub, depth + 1));
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Info($"OneOCR: searching {root} failed ({ex.Message})");
+        }
+        if (found.Count == 0) Log.Info($"OneOCR: no oneocr.dll anywhere in {root}");
+        foreach (var f in found)
+            if (seen.Add(f)) yield return f;
+    }
+
+    private static bool SafeExists(string file)
+    {
+        try { return File.Exists(file); } catch { return false; }
     }
 
     public enum CopyResult { Copied, NoSnippingTool, Denied, Failed }

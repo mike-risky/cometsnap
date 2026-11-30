@@ -562,6 +562,7 @@ public sealed class SettingsWindow : Window
         _oneOcrNote = null;
         _ = Dispatcher.BeginInvoke(() => Build());
         var result = await OneOcr.CopyFromSnippingToolAsync(_app.OneOcrCopyFolder);
+        Cometsnap.Core.Diagnostics.Log.Info($"OneOCR: copy from Snipping Tool (Settings button): {result}");
         _copyingOneOcr = false;
         _oneOcrNote = result switch
         {
