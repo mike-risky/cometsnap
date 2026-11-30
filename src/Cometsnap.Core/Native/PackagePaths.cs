@@ -7,7 +7,7 @@ namespace Cometsnap.Core.Native;
 /// Finds where an installed Store app (an MSIX package, like Snipping Tool) lives, with plain Win32
 /// calls (kernel32, Windows 8+), so no WinRT projection is needed.
 /// </summary>
-public static class PackagePaths
+public static unsafe class PackagePaths
 {
     /// <summary>
     /// Install folders of a package family's packages for this user, newest version first.

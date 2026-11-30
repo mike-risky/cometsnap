@@ -11,7 +11,7 @@ namespace Cometsnap.Core.Text;
 /// (3 slots); an interface's own methods start at slot 6, in the order of the Windows metadata
 /// (Windows.Foundation.UniversalApiContract.winmd). Results come back as HRESULTs.
 /// </summary>
-public sealed unsafe class WindowsOcr : IDisposable
+public sealed class WindowsOcr : IDisposable
 {
     // Interface ids from the Windows metadata.
     private static readonly Guid IID_IOcrEngineStatics = new("5bffa85a-3384-3540-9940-699120d428a8");
@@ -35,7 +35,7 @@ public sealed unsafe class WindowsOcr : IDisposable
     public string? LanguageTag { get; }
 
     /// <summary>The widest or tallest image the engine takes (OcrEngine.MaxImageDimension).</summary>
-    public static int MaxImageDimension()
+    public static unsafe int MaxImageDimension()
     {
         var statics = Factory("Windows.Media.Ocr.OcrEngine", IID_IOcrEngineStatics);
         try
@@ -51,7 +51,7 @@ public sealed unsafe class WindowsOcr : IDisposable
     /// An engine for the user's languages, else for the first language Windows can read.
     /// Null when Windows has no OCR language installed.
     /// </summary>
-    public static WindowsOcr? TryCreate()
+    public static unsafe WindowsOcr? TryCreate()
     {
         var statics = Factory("Windows.Media.Ocr.OcrEngine", IID_IOcrEngineStatics);
         try
@@ -116,7 +116,7 @@ public sealed unsafe class WindowsOcr : IDisposable
 
     // ------------------------------------------------------------------ steps
 
-    private static IntPtr CreateBitmap(byte[] bgra, int width, int height)
+    private static unsafe IntPtr CreateBitmap(byte[] bgra, int width, int height)
     {
         var crypto = Factory("Windows.Security.Cryptography.CryptographicBuffer", IID_ICryptographicBufferStatics);
         IntPtr buffer; // IBuffer
@@ -142,7 +142,7 @@ public sealed unsafe class WindowsOcr : IDisposable
         }
     }
 
-    private static IntPtr StartRecognizing(IntPtr engine, IntPtr bitmap)
+    private static unsafe IntPtr StartRecognizing(IntPtr engine, IntPtr bitmap)
     {
         IntPtr operation;
         Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr*, int>)Slot(engine, 6))(engine, bitmap, &operation)); // RecognizeAsync
@@ -163,8 +163,7 @@ public sealed unsafe class WindowsOcr : IDisposable
                 if (status == AsyncCanceled) throw new OperationCanceledException("Windows OCR was canceled");
                 if (status != AsyncStarted)
                 {
-                    int error;
-                    ((delegate* unmanaged[Stdcall]<IntPtr, int*, int>)Slot(info, 8))(info, &error); // ErrorCode
+                    var error = ErrorCode(info);
                     Marshal.ThrowExceptionForHR(error < 0 ? error : unchecked((int)0x80004005));
                 }
                 await Task.Delay(delay).ConfigureAwait(false);
@@ -174,14 +173,21 @@ public sealed unsafe class WindowsOcr : IDisposable
         finally { Marshal.Release(info); }
     }
 
-    private static int Status(IntPtr info)
+    private static unsafe int ErrorCode(IntPtr info)
+    {
+        int error;
+        ((delegate* unmanaged[Stdcall]<IntPtr, int*, int>)Slot(info, 8))(info, &error); // ErrorCode
+        return error;
+    }
+
+    private static unsafe int Status(IntPtr info)
     {
         int status;
         Check(((delegate* unmanaged[Stdcall]<IntPtr, int*, int>)Slot(info, 7))(info, &status)); // Status
         return status;
     }
 
-    private static List<Line> ReadResult(IntPtr operation)
+    private static unsafe List<Line> ReadResult(IntPtr operation)
     {
         IntPtr result; // OcrResult
         Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, int>)Slot(operation, 8))(operation, &result)); // GetResults
@@ -239,7 +245,7 @@ public sealed unsafe class WindowsOcr : IDisposable
         public float X, Y, Width, Height;
     }
 
-    private static void* Slot(IntPtr obj, int index) => (*(void***)obj)[index];
+    private static unsafe void* Slot(IntPtr obj, int index) => (*(void***)obj)[index];
 
     private static void Check(int hr)
     {
@@ -247,7 +253,7 @@ public sealed unsafe class WindowsOcr : IDisposable
     }
 
     /// <summary>A property getter that returns an object (slot <paramref name="slot"/>).</summary>
-    private static IntPtr Get(IntPtr obj, int slot)
+    private static unsafe IntPtr Get(IntPtr obj, int slot)
     {
         IntPtr value;
         Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, int>)Slot(obj, slot))(obj, &value));
@@ -256,21 +262,21 @@ public sealed unsafe class WindowsOcr : IDisposable
     }
 
     // IVectorView<T>: GetAt is slot 6, Size slot 7.
-    private static IntPtr At(IntPtr vector, uint index)
+    private static unsafe IntPtr At(IntPtr vector, uint index)
     {
         IntPtr item;
         Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr*, int>)Slot(vector, 6))(vector, index, &item));
         return item;
     }
 
-    private static uint Size(IntPtr vector)
+    private static unsafe uint Size(IntPtr vector)
     {
         uint size;
         Check(((delegate* unmanaged[Stdcall]<IntPtr, uint*, int>)Slot(vector, 7))(vector, &size));
         return size;
     }
 
-    private static string ReadString(IntPtr obj, int slot)
+    private static unsafe string ReadString(IntPtr obj, int slot)
     {
         IntPtr hstring;
         Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, int>)Slot(obj, slot))(obj, &hstring));
@@ -305,7 +311,7 @@ public sealed unsafe class WindowsOcr : IDisposable
 
     private const int CO_E_NOTINITIALIZED = unchecked((int)0x800401F0);
 
-    private static int GetFactory(string className, Guid iid, out IntPtr factory)
+    private static unsafe int GetFactory(string className, Guid iid, out IntPtr factory)
     {
         IntPtr name;
         fixed (char* chars = className)
@@ -321,17 +327,17 @@ public sealed unsafe class WindowsOcr : IDisposable
     }
 
     [DllImport("combase.dll")]
-    private static extern int RoGetActivationFactory(IntPtr activatableClassId, Guid* iid, IntPtr* factory);
+    private static extern unsafe int RoGetActivationFactory(IntPtr activatableClassId, Guid* iid, IntPtr* factory);
 
     [DllImport("combase.dll")]
     private static extern int RoInitialize(int initType);
 
     [DllImport("combase.dll")]
-    private static extern int WindowsCreateString(char* sourceString, uint length, IntPtr* hstring);
+    private static extern unsafe int WindowsCreateString(char* sourceString, uint length, IntPtr* hstring);
 
     [DllImport("combase.dll")]
     private static extern int WindowsDeleteString(IntPtr hstring);
 
     [DllImport("combase.dll")]
-    private static extern char* WindowsGetStringRawBuffer(IntPtr hstring, uint* length);
+    private static extern unsafe char* WindowsGetStringRawBuffer(IntPtr hstring, uint* length);
 }
