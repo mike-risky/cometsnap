@@ -1,29 +1,46 @@
 {
   "//": "Short lines for the in-app 'Cometsnap X is here' card, in all 8 languages, newest first. 'latest' is what the next release adds: rename it to the version number (e.g. \"1.4.0\") when you tag the release, together with CHANGELOG.md, and start a new empty 'latest'. At most 2 or 3 short lines per version.",
-  "latest": {
+  "latest": {},
+  "1.7.0": {
     "en": [
-      "Copy text can now use OneOCR, the engine inside Windows 11's Snipping Tool, for handwriting and tricky text (Settings > Capturing)."
+      "Copy text can now use OneOCR, the engine inside Windows 11's Snipping Tool, for handwriting and tricky text (Settings > Capturing).",
+      "Truly portable: the portable exe keeps everything in a CometsnapData folder next to it and leaves no trace on the PC.",
+      "Much smaller downloads: about 9 MB for the portable exe and 5 MB for the installer."
     ],
     "fr": [
-      "Copier le texte peut maintenant utiliser OneOCR, le moteur de l’Outil Capture de Windows 11, pour l’écriture manuscrite et les textes difficiles (Paramètres > Capture)."
+      "Copier le texte peut maintenant utiliser OneOCR, le moteur de l’Outil Capture de Windows 11, pour l’écriture manuscrite et les textes difficiles (Paramètres > Capture).",
+      "Vraiment portable : l'exe portable garde tout dans un dossier CometsnapData à côté de lui et ne laisse aucune trace sur le PC.",
+      "Téléchargements bien plus légers : environ 9 Mo pour l'exe portable et 5 Mo pour l'installateur."
     ],
     "de": [
-      "Text kopieren kann jetzt OneOCR nutzen, die Engine im Snipping Tool von Windows 11, für Handschrift und schwierigen Text (Einstellungen > Aufnehmen)."
+      "Text kopieren kann jetzt OneOCR nutzen, die Engine im Snipping Tool von Windows 11, für Handschrift und schwierigen Text (Einstellungen > Aufnehmen).",
+      "Wirklich portabel: Die portable exe speichert alles in einem CometsnapData-Ordner daneben und hinterlässt keine Spuren auf dem PC.",
+      "Viel kleinere Downloads: etwa 9 MB für die portable exe und 5 MB für das Setup."
     ],
     "it": [
-      "Copia testo ora può usare OneOCR, il motore dello Strumento di cattura di Windows 11, per la scrittura a mano e i testi difficili (Impostazioni > Cattura)."
+      "Copia testo ora può usare OneOCR, il motore dello Strumento di cattura di Windows 11, per la scrittura a mano e i testi difficili (Impostazioni > Cattura).",
+      "Davvero portatile: l'exe portatile tiene tutto in una cartella CometsnapData accanto a sé e non lascia tracce sul PC.",
+      "Download molto più leggeri: circa 9 MB per l'exe portatile e 5 MB per il programma di installazione."
     ],
     "es": [
-      "Copiar texto ya puede usar OneOCR, el motor de la Herramienta Recortes de Windows 11, para escritura a mano y textos difíciles (Ajustes > Captura)."
+      "Copiar texto ya puede usar OneOCR, el motor de la Herramienta Recortes de Windows 11, para escritura a mano y textos difíciles (Ajustes > Captura).",
+      "Portátil de verdad: el exe portátil guarda todo en una carpeta CometsnapData a su lado y no deja rastro en el PC.",
+      "Descargas mucho más ligeras: unos 9 MB el exe portátil y 5 MB el instalador."
     ],
     "pt": [
-      "Copiar texto agora pode usar o OneOCR, o motor da Ferramenta de Captura do Windows 11, para escrita à mão e textos difíceis (Configurações > Captura)."
+      "Copiar texto agora pode usar o OneOCR, o motor da Ferramenta de Captura do Windows 11, para escrita à mão e textos difíceis (Configurações > Captura).",
+      "Portátil de verdade: o exe portátil guarda tudo numa pasta CometsnapData ao lado dele e não deixa rastros no PC.",
+      "Downloads bem menores: cerca de 9 MB o exe portátil e 5 MB o instalador."
     ],
     "zh": [
-      "复制文字现在可以使用 OneOCR（Windows 11 截图工具内置的引擎），更擅长手写和难认的文字（设置 > 截图）。"
+      "复制文字现在可以使用 OneOCR（Windows 11 截图工具内置的引擎），更擅长手写和难认的文字（设置 > 截图）。",
+      "真正的便携版：便携 exe 把所有内容保存在旁边的 CometsnapData 文件夹中，不在电脑上留下任何痕迹。",
+      "下载体积大幅缩小：便携 exe 约 9 MB，安装程序约 5 MB。"
     ],
     "hi": [
-      "टेक्स्ट कॉपी अब OneOCR इस्तेमाल कर सकता है, Windows 11 के Snipping Tool का इंजन, हाथ की लिखावट और मुश्किल टेक्स्ट के लिए (सेटिंग्स > कैप्चर करना)।"
+      "टेक्स्ट कॉपी अब OneOCR इस्तेमाल कर सकता है, Windows 11 के Snipping Tool का इंजन, हाथ की लिखावट और मुश्किल टेक्स्ट के लिए (सेटिंग्स > कैप्चर करना)।",
+      "सच में पोर्टेबल: पोर्टेबल exe सब कुछ अपने पास के CometsnapData फ़ोल्डर में रखता है और PC पर कोई निशान नहीं छोड़ता।",
+      "बहुत छोटे डाउनलोड: पोर्टेबल exe लगभग 9 MB और इंस्टॉलर 5 MB।"
     ]
   },
   "1.6.0": {
