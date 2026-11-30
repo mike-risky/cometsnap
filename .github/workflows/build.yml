@@ -59,7 +59,8 @@ jobs:
         run: |
           $common = @("-c", "Release", "-r", "win-${{ matrix.arch }}", "-p:Version=$env:VERSION",
                       "-p:IncludeSourceRevisionInInformationalVersion=false")
-          # Portable: carries its own .NET runtime (compressed), runs anywhere with nothing to install.
+          # Portable: framework-dependent like Setup's exe (uses the PC's .NET 10 Desktop Runtime) and keeps
+          # everything in a CometsnapData folder beside the exe.
           dotnet publish src/Cometsnap.App/Cometsnap.App.csproj @common -o out/${{ matrix.arch }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # For Setup: only Cometsnap itself. Setup installs the .NET Desktop Runtime when it is missing.
@@ -75,7 +76,14 @@ jobs:
         shell: pwsh
         run: |
           # Starts each exe and makes sure it is still running after 20 seconds.
+          # The portable one goes first and must leave no trace outside its folder: no AppData
+          # folder, no "start with Windows" entry, no change to Snipping Tool's Print Screen setting.
           $failed = $false
+          $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+          $kb = "HKCU:\Control Panel\Keyboard"
+          $snipBefore = (Get-ItemProperty $kb -ErrorAction SilentlyContinue).PrintScreenKeyForSnippingEnabled
+          Remove-Item -Recurse -Force (Join-Path $env:APPDATA "Cometsnap") -ErrorAction SilentlyContinue
+          Remove-ItemProperty $run -Name Cometsnap -ErrorAction SilentlyContinue
           foreach ($exe in "out/x64/Cometsnap.exe", "out/x64/installed/Cometsnap.exe") {
             Get-Process Cometsnap -ErrorAction SilentlyContinue | Stop-Process -Force
             $since = Get-Date
@@ -99,7 +107,16 @@ jobs:
               "$exe is running"
               $p | Stop-Process -Force
             }
-            $log = Join-Path $env:APPDATA "Cometsnap\cometsnap.log"
+            if ($name -eq "x64") {
+              $log = "out/x64/CometsnapData/cometsnap.log"
+              if (-not (Test-Path $log)) { "::error::The portable exe did not write its log into CometsnapData"; $failed = $true }
+              if (Test-Path (Join-Path $env:APPDATA "Cometsnap")) { "::error::The portable exe created %APPDATA%\Cometsnap"; $failed = $true }
+              if ((Get-ItemProperty $run -ErrorAction SilentlyContinue).Cometsnap) { "::error::The portable exe added itself to start with Windows"; $failed = $true }
+              if ((Get-ItemProperty $kb -ErrorAction SilentlyContinue).PrintScreenKeyForSnippingEnabled -ne $snipBefore) { "::error::The portable exe changed Snipping Tool's Print Screen setting"; $failed = $true }
+              if (-not $failed) { "Portable left no trace outside its folder" }
+            } else {
+              $log = Join-Path $env:APPDATA "Cometsnap\cometsnap.log"
+            }
             if (Test-Path $log) { "--- cometsnap.log ---"; Get-Content $log -Tail 60 }
           }
           if ($failed) { exit 1 }
@@ -310,7 +327,7 @@ jobs:
           gh release delete nightly --yes --cleanup-tag || true
           gh release create nightly rel/* --prerelease --target "${{ github.sha }}" \
             --title "Latest build (main)" \
-            --notes "Automatic build of the latest commit on main (${GITHUB_SHA::7}). Install: Cometsnap-Setup-x64.exe (most PCs) or Cometsnap-Setup-arm64.exe (Snapdragon / Surface Pro X). Portable, no install: Cometsnap-x64.exe or Cometsnap-arm64.exe. What's new: https://github.com/mike-risky/cometsnap/blob/main/CHANGELOG.md. Code signing policy: https://github.com/mike-risky/cometsnap/blob/main/CODE_SIGNING.md"
+            --notes "Automatic build of the latest commit on main (${GITHUB_SHA::7}). Install: Cometsnap-Setup-x64.exe (most PCs) or Cometsnap-Setup-arm64.exe (Snapdragon / Surface Pro X). Portable, no install (needs the .NET 10 Desktop Runtime, keeps everything in a CometsnapData folder beside it): Cometsnap-x64.exe or Cometsnap-arm64.exe. What's new: https://github.com/mike-risky/cometsnap/blob/main/CHANGELOG.md. Code signing policy: https://github.com/mike-risky/cometsnap/blob/main/CODE_SIGNING.md"
       - name: Update the test pre-release of this pull request
         if: github.event_name == 'pull_request'
         env:
@@ -323,7 +340,7 @@ jobs:
           gh release delete "test-pr$PR" --yes --cleanup-tag || true
           gh release create "test-pr$PR" rel/* --prerelease --latest=false --target "$HEAD_SHA" \
             --title "Test build: PR #$PR" \
-            --notes "Test build of pull request #$PR ($PR_TITLE), commit ${HEAD_SHA::7}. Install: Cometsnap-Setup-x64.exe (most PCs) or Cometsnap-Setup-arm64.exe (Snapdragon / Surface Pro X). Portable, no install: Cometsnap-x64.exe or Cometsnap-arm64.exe. Code signing policy: https://github.com/mike-risky/cometsnap/blob/main/CODE_SIGNING.md"
+            --notes "Test build of pull request #$PR ($PR_TITLE), commit ${HEAD_SHA::7}. Install: Cometsnap-Setup-x64.exe (most PCs) or Cometsnap-Setup-arm64.exe (Snapdragon / Surface Pro X). Portable, no install (needs the .NET 10 Desktop Runtime, keeps everything in a CometsnapData folder beside it): Cometsnap-x64.exe or Cometsnap-arm64.exe. Code signing policy: https://github.com/mike-risky/cometsnap/blob/main/CODE_SIGNING.md"
       - name: Publish tagged release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -331,7 +348,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           NOTES: |
             Install: **Cometsnap-Setup-x64.exe** (most PCs) or Cometsnap-Setup-arm64.exe (Snapdragon / Surface Pro X).
-            Portable, no install: Cometsnap-x64.exe or Cometsnap-arm64.exe. SHA256SUMS.txt lists the checksums.
+            Portable, no install (needs the .NET 10 Desktop Runtime, keeps everything in a CometsnapData folder beside it): Cometsnap-x64.exe or Cometsnap-arm64.exe. SHA256SUMS.txt lists the checksums.
 
             **macOS** (14+, Apple Silicon and Intel): Cometsnap-macOS.dmg. **Linux:** Cometsnap-x86_64.AppImage or cometsnap_amd64.deb (ARM64 builds too).
             The Mac and Linux files arrive a few minutes after the Windows ones.

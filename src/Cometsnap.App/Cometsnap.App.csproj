@@ -15,8 +15,8 @@
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 
-  <!-- Single-file Cometsnap.exe. CI passes -r win-x64 / win-arm64, and -p:CometsnapFlavor=Installed
-       for the exe that goes into Cometsnap-Setup. -->
+  <!-- Single-file Cometsnap.exe. CI passes -r win-x64 / win-arm64 for the portable exe, and
+       -p:CometsnapFlavor=Installed for the exe that goes into Cometsnap-Setup. -->
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
     <PublishSingleFile>true</PublishSingleFile>
     <PublishReadyToRun>true</PublishReadyToRun>
@@ -32,11 +32,15 @@
     <DefineConstants>$(DefineConstants);INSTALLED_FLAVOR</DefineConstants>
   </PropertyGroup>
 
-  <!-- Portable (default): carries its own .NET runtime, compressed inside the exe. -->
+  <!-- Portable (default): framework-dependent too, so the download holds only Cometsnap. It uses the
+       .NET Desktop Runtime that Windows already has (or that Setup installed). When it is missing,
+       Windows' .NET launcher shows "install .NET" with a download link instead of crashing.
+       Settings, captures and logs stay in a CometsnapData folder beside the exe (Core/Storage/AppPaths.cs). -->
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' and '$(CometsnapFlavor)' != 'Installed'">
-    <SelfContained>true</SelfContained>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <SelfContained>false</SelfContained>
+    <!-- A newer .NET (11, 12...) works too, so a portable copy keeps running on PCs that moved on. -->
+    <RollForward>Major</RollForward>
+    <DefineConstants>$(DefineConstants);PORTABLE_FLAVOR</DefineConstants>
   </PropertyGroup>
 
   <!-- The projection is big and only a few OCR calls use it: keep it as IL (smaller exe). -->
