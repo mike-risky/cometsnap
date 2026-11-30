@@ -7,7 +7,7 @@ Downloads are on the [Releases page](https://github.com/mike-risky/cometsnap/rel
 Changes merged after the last release show up under "Latest build" first: they are already in the
 `nightly`, `macos-nightly` and `linux-nightly` builds and become part of the next numbered release.
 
-## Latest build
+## v1.7.0 — 30 November 2026
 
 ### Improved
 - **A truly portable Windows version.** `Cometsnap-x64.exe` / `Cometsnap-arm64.exe` now keep everything (settings,
