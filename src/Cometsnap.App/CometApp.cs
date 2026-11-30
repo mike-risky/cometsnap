@@ -524,7 +524,6 @@ public sealed class CometApp : Application
 
     private bool _reading;
     private bool _triedOneOcrCopy;
-    private string? _lastEngine;
 
     /// <summary>Cometsnap's own copy of Snipping Tool's OneOCR files (Snipping Tool's folder is locked).</summary>
     public string OneOcrCopyFolder => Path.Combine(Paths.DataDirectory, "OneOCR");
@@ -565,7 +564,6 @@ public sealed class CometApp : Application
             string? engine = !Settings.UseOneOcr ? null
                 : outcome.Language == "OneOCR" ? "OneOCR"
                 : L.T("Windows OCR (OneOCR didn't run)");
-            _lastEngine = engine ?? L.T("Windows OCR");
             if (Settings.UseOneOcr && outcome.Language != "OneOCR")
                 Log.Info($"OneOCR did not read this one: {(oneOcr is null ? "files not found" : OneOcr.LastProblem ?? "unknown")}");
             Log.Info($"OCR: {outcome.Lines} lines, {outcome.Text.Length} chars in {sw.ElapsedMilliseconds} ms ({outcome.Language})");
@@ -675,14 +673,6 @@ public sealed class CometApp : Application
     {
         var first = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
         return first.Length > 80 ? first[..80] + "…" : first;
-    }
-
-    /// <summary>Shows the recognized text in a small window, to copy only a part of it.</summary>
-    public void ShowRecognizedText(string text)
-    {
-        var window = new TextResultWindow(text, _lastEngine);
-        window.Show();
-        window.Activate();
     }
 
     // ------------------------------------------------------------------ playful touches
@@ -814,7 +804,6 @@ public sealed class CometApp : Application
         card.TrimRequested += OpenTrimmer;
         card.TextRequested += image => _ = CopyTextAsync(image, null);
         card.StyleRequested += (path, raw) => _ = StyleOneShotAsync(path, raw);
-        card.ShowTextRequested += ShowRecognizedText;
         card.OpenLinkRequested += OpenLink;
         card.CopyCodeRequested += text => { if (!ClipboardService.SetText(text)) Log.Error("Could not copy the QR code"); };
         return card;

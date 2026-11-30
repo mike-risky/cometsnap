@@ -136,7 +136,7 @@ see [`macos/`](macos/README.md) and [`linux/`](linux/) for their details.
   Snipping Tool, which reads handwriting and tricky text better. One click copies it from your Snipping Tool (Cometsnap
   never ships Microsoft's files), or point it to a folder with `oneocr.dll`, `oneocr.onemodel` and `onnxruntime.dll`.
   If it can't run, Windows' OCR quietly takes over.
-  Click the card to see the text and copy just a part
+  No window pops up: the text goes straight to the clipboard.
 - **QR codes**: when a capture has a QR code in it, the Copied card offers **Copy QR** and, for web links, **Open link**
   (the screenshot stays on the clipboard; turn it off in Settings). **Scan a QR code** (Ctrl+Alt+Q, or the tray menu):
   drag over a QR code (or a barcode) and what it holds lands on the clipboard right away, read offline. A web link gets an **Open link** button on the Copied card; nothing opens on its own.

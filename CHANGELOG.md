@@ -28,7 +28,9 @@ Changes merged after the last release show up under "Latest build" first: they a
   choose a folder that holds `oneocr.dll`, `oneocr.onemodel` and `onnxruntime.dll`. Cometsnap never ships Microsoft's
   files. Windows OCR stays the default, and if OneOCR can't run, Windows OCR quietly reads instead. Thanks to the Reddit
   user who suggested it, and to the people who worked out how to call OneOCR (b1tg/win11-oneocr, AuroraWright/oneocr,
-  wangfu91/oneocr-rs).
+  wangfu91/oneocr-rs). If Snipping Tool isn't installed, Settings says so and offers a Microsoft Store button.
+- **Copy text is quicker to use (Windows and Mac).** The text goes straight to the clipboard and no text window opens
+  anymore, not even when you click the Copied card.
 
 ## v1.6.0 — 29 November 2026
 
