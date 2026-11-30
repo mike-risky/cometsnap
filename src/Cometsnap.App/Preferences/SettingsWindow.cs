@@ -496,6 +496,7 @@ public sealed class SettingsWindow : Window
 
     private bool _copyingOneOcr;
     private string? _oneOcrNote;
+    private bool _noSnippingTool;
 
     /// <summary>Windows OCR or OneOCR (Snipping Tool's engine), and where OneOCR's files come from.</summary>
     private UIElement OcrEngineRow()
@@ -529,7 +530,18 @@ public sealed class SettingsWindow : Window
             panel.Children.Add(new TextBlock { Text = _oneOcrNote, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = SpaceTheme.SunBrush, Margin = new Thickness(0, 4, 0, 0) });
 
         var buttons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-        buttons.Children.Add(Pill(L.T("Copy from Snipping Tool"), primary: folder is null, CopyOneOcr));
+        if (folder is null && _noSnippingTool)
+            buttons.Children.Add(Pill(L.T("Get Snipping Tool (Microsoft Store)"), primary: true, () =>
+            {
+                // Snipping Tool's Store page; the web page if the Store app can't open.
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-windows-store://pdp/?productid=9MZ95KL8MR0L") { UseShellExecute = true }); }
+                catch
+                {
+                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://apps.microsoft.com/detail/9MZ95KL8MR0L") { UseShellExecute = true }); }
+                    catch (Exception ex) { Cometsnap.Core.Diagnostics.Log.Error("Could not open the Microsoft Store", ex); }
+                }
+            }));
+        buttons.Children.Add(Pill(L.T("Copy from Snipping Tool"), primary: folder is null && !_noSnippingTool, CopyOneOcr));
         buttons.Children.Add(Pill(L.T("Choose folder…"), primary: false, () =>
         {
             var dialog = new Microsoft.Win32.OpenFolderDialog { Title = L.T("Pick the folder with oneocr.dll, oneocr.onemodel and onnxruntime.dll") };
@@ -564,10 +576,11 @@ public sealed class SettingsWindow : Window
         var result = await OneOcr.CopyFromSnippingToolAsync(_app.OneOcrCopyFolder);
         Cometsnap.Core.Diagnostics.Log.Info($"OneOCR: copy from Snipping Tool (Settings button): {result}");
         _copyingOneOcr = false;
+        _noSnippingTool = result == OneOcr.CopyResult.NoSnippingTool;
         _oneOcrNote = result switch
         {
             OneOcr.CopyResult.Copied => null,
-            OneOcr.CopyResult.NoSnippingTool => L.T("Snipping Tool wasn't found. Get it from the Microsoft Store (Windows 11), or choose a folder that holds the three files."),
+            OneOcr.CopyResult.NoSnippingTool => L.T("Snipping Tool isn't installed. Get it from the Microsoft Store, then press Copy from Snipping Tool. You can uninstall it afterwards: Cometsnap keeps its own copy."),
             OneOcr.CopyResult.Denied => L.T("Windows didn't let Cometsnap read Snipping Tool's folder. Choose a folder that holds the three files instead."),
             _ => L.T("The copy didn't work. Try again, or choose a folder that holds the three files."),
         };

@@ -33,7 +33,8 @@ internal static class OcrEngineStrings
         ["Choose folder…"] = "Choisir un dossier…",
         ["Pick the folder with oneocr.dll, oneocr.onemodel and onnxruntime.dll"] = "Choisissez le dossier avec oneocr.dll, oneocr.onemodel et onnxruntime.dll",
         ["This folder doesn't have all three files: oneocr.dll, oneocr.onemodel and onnxruntime.dll."] = "Ce dossier n’a pas les trois fichiers : oneocr.dll, oneocr.onemodel et onnxruntime.dll.",
-        ["Snipping Tool wasn't found. Get it from the Microsoft Store (Windows 11), or choose a folder that holds the three files."] = "L’Outil Capture est introuvable. Installez-le depuis le Microsoft Store (Windows 11), ou choisissez un dossier qui contient les trois fichiers.",
+        ["Snipping Tool isn't installed. Get it from the Microsoft Store, then press Copy from Snipping Tool. You can uninstall it afterwards: Cometsnap keeps its own copy."] = "L’Outil Capture n’est pas installé. Installez-le depuis le Microsoft Store, puis cliquez sur Copier depuis l’Outil Capture. Vous pourrez le désinstaller ensuite : Cometsnap garde sa propre copie.",
+        ["Get Snipping Tool (Microsoft Store)"] = "Installer l’Outil Capture (Microsoft Store)",
         ["Windows didn't let Cometsnap read Snipping Tool's folder. Choose a folder that holds the three files instead."] = "Windows n’a pas laissé Cometsnap lire le dossier de l’Outil Capture. Choisissez plutôt un dossier qui contient les trois fichiers.",
         ["The copy didn't work. Try again, or choose a folder that holds the three files."] = "La copie n’a pas marché. Réessayez, ou choisissez un dossier qui contient les trois fichiers.",
     };
@@ -53,7 +54,8 @@ internal static class OcrEngineStrings
         ["Choose folder…"] = "Ordner wählen…",
         ["Pick the folder with oneocr.dll, oneocr.onemodel and onnxruntime.dll"] = "Wählen Sie den Ordner mit oneocr.dll, oneocr.onemodel und onnxruntime.dll",
         ["This folder doesn't have all three files: oneocr.dll, oneocr.onemodel and onnxruntime.dll."] = "In diesem Ordner fehlen Dateien. Nötig sind oneocr.dll, oneocr.onemodel und onnxruntime.dll.",
-        ["Snipping Tool wasn't found. Get it from the Microsoft Store (Windows 11), or choose a folder that holds the three files."] = "Das Snipping Tool wurde nicht gefunden. Holen Sie es aus dem Microsoft Store (Windows 11) oder wählen Sie einen Ordner mit den drei Dateien.",
+        ["Snipping Tool isn't installed. Get it from the Microsoft Store, then press Copy from Snipping Tool. You can uninstall it afterwards: Cometsnap keeps its own copy."] = "Das Snipping Tool ist nicht installiert. Holen Sie es aus dem Microsoft Store und klicken Sie dann auf „Aus dem Snipping Tool kopieren“. Danach können Sie es wieder deinstallieren: Cometsnap behält eine eigene Kopie.",
+        ["Get Snipping Tool (Microsoft Store)"] = "Snipping Tool holen (Microsoft Store)",
         ["Windows didn't let Cometsnap read Snipping Tool's folder. Choose a folder that holds the three files instead."] = "Windows hat Cometsnap den Ordner des Snipping Tools nicht lesen lassen. Wählen Sie stattdessen einen Ordner mit den drei Dateien.",
         ["The copy didn't work. Try again, or choose a folder that holds the three files."] = "Das Kopieren hat nicht geklappt. Versuchen Sie es noch einmal oder wählen Sie einen Ordner mit den drei Dateien.",
     };
@@ -73,7 +75,8 @@ internal static class OcrEngineStrings
         ["Choose folder…"] = "Scegli cartella…",
         ["Pick the folder with oneocr.dll, oneocr.onemodel and onnxruntime.dll"] = "Scegli la cartella con oneocr.dll, oneocr.onemodel e onnxruntime.dll",
         ["This folder doesn't have all three files: oneocr.dll, oneocr.onemodel and onnxruntime.dll."] = "In questa cartella mancano dei file: servono oneocr.dll, oneocr.onemodel e onnxruntime.dll.",
-        ["Snipping Tool wasn't found. Get it from the Microsoft Store (Windows 11), or choose a folder that holds the three files."] = "Strumento di cattura non trovato. Installalo dal Microsoft Store (Windows 11), oppure scegli una cartella che contiene i tre file.",
+        ["Snipping Tool isn't installed. Get it from the Microsoft Store, then press Copy from Snipping Tool. You can uninstall it afterwards: Cometsnap keeps its own copy."] = "Lo Strumento di cattura non è installato. Installalo dal Microsoft Store, poi premi Copia dallo Strumento di cattura. Dopo puoi disinstallarlo: Cometsnap ne tiene una copia.",
+        ["Get Snipping Tool (Microsoft Store)"] = "Installa lo Strumento di cattura (Microsoft Store)",
         ["Windows didn't let Cometsnap read Snipping Tool's folder. Choose a folder that holds the three files instead."] = "Windows non ha permesso a Cometsnap di leggere la cartella dello Strumento di cattura. Scegli invece una cartella che contiene i tre file.",
         ["The copy didn't work. Try again, or choose a folder that holds the three files."] = "La copia non è riuscita. Riprova, oppure scegli una cartella che contiene i tre file.",
     };
@@ -93,7 +96,8 @@ internal static class OcrEngineStrings
         ["Choose folder…"] = "Elegir carpeta…",
         ["Pick the folder with oneocr.dll, oneocr.onemodel and onnxruntime.dll"] = "Elige la carpeta con oneocr.dll, oneocr.onemodel y onnxruntime.dll",
         ["This folder doesn't have all three files: oneocr.dll, oneocr.onemodel and onnxruntime.dll."] = "A esta carpeta le faltan archivos: hacen falta oneocr.dll, oneocr.onemodel y onnxruntime.dll.",
-        ["Snipping Tool wasn't found. Get it from the Microsoft Store (Windows 11), or choose a folder that holds the three files."] = "No se encontró la Herramienta Recortes. Instálala desde Microsoft Store (Windows 11), o elige una carpeta que tenga los tres archivos.",
+        ["Snipping Tool isn't installed. Get it from the Microsoft Store, then press Copy from Snipping Tool. You can uninstall it afterwards: Cometsnap keeps its own copy."] = "La Herramienta Recortes no está instalada. Instálala desde Microsoft Store y pulsa Copiar desde Recortes. Después puedes desinstalarla: Cometsnap guarda su propia copia.",
+        ["Get Snipping Tool (Microsoft Store)"] = "Instalar Recortes (Microsoft Store)",
         ["Windows didn't let Cometsnap read Snipping Tool's folder. Choose a folder that holds the three files instead."] = "Windows no dejó que Cometsnap leyera la carpeta de Recortes. Elige mejor una carpeta que tenga los tres archivos.",
         ["The copy didn't work. Try again, or choose a folder that holds the three files."] = "La copia no funcionó. Inténtalo de nuevo, o elige una carpeta que tenga los tres archivos.",
     };
@@ -113,7 +117,8 @@ internal static class OcrEngineStrings
         ["Choose folder…"] = "Escolher pasta…",
         ["Pick the folder with oneocr.dll, oneocr.onemodel and onnxruntime.dll"] = "Escolha a pasta com oneocr.dll, oneocr.onemodel e onnxruntime.dll",
         ["This folder doesn't have all three files: oneocr.dll, oneocr.onemodel and onnxruntime.dll."] = "Faltam arquivos nesta pasta: são necessários oneocr.dll, oneocr.onemodel e onnxruntime.dll.",
-        ["Snipping Tool wasn't found. Get it from the Microsoft Store (Windows 11), or choose a folder that holds the three files."] = "A Ferramenta de Captura não foi encontrada. Instale pela Microsoft Store (Windows 11), ou escolha uma pasta que tenha os três arquivos.",
+        ["Snipping Tool isn't installed. Get it from the Microsoft Store, then press Copy from Snipping Tool. You can uninstall it afterwards: Cometsnap keeps its own copy."] = "A Ferramenta de Captura não está instalada. Instale pela Microsoft Store e clique em Copiar da Ferramenta de Captura. Depois pode desinstalá-la: o Cometsnap guarda a sua própria cópia.",
+        ["Get Snipping Tool (Microsoft Store)"] = "Instalar a Ferramenta de Captura (Microsoft Store)",
         ["Windows didn't let Cometsnap read Snipping Tool's folder. Choose a folder that holds the three files instead."] = "O Windows não deixou o Cometsnap ler a pasta da Ferramenta de Captura. Escolha uma pasta que tenha os três arquivos.",
         ["The copy didn't work. Try again, or choose a folder that holds the three files."] = "A cópia não deu certo. Tente de novo, ou escolha uma pasta que tenha os três arquivos.",
     };
@@ -133,7 +138,8 @@ internal static class OcrEngineStrings
         ["Choose folder…"] = "选择文件夹…",
         ["Pick the folder with oneocr.dll, oneocr.onemodel and onnxruntime.dll"] = "选择包含 oneocr.dll、oneocr.onemodel 和 onnxruntime.dll 的文件夹",
         ["This folder doesn't have all three files: oneocr.dll, oneocr.onemodel and onnxruntime.dll."] = "这个文件夹缺少文件：需要 oneocr.dll、oneocr.onemodel 和 onnxruntime.dll。",
-        ["Snipping Tool wasn't found. Get it from the Microsoft Store (Windows 11), or choose a folder that holds the three files."] = "未找到截图工具。请从 Microsoft Store 安装（Windows 11），或选择一个包含这三个文件的文件夹。",
+        ["Snipping Tool isn't installed. Get it from the Microsoft Store, then press Copy from Snipping Tool. You can uninstall it afterwards: Cometsnap keeps its own copy."] = "未安装截图工具。请从 Microsoft Store 安装，然后点击“从截图工具复制”。之后可以卸载它：Cometsnap 会保留自己的副本。",
+        ["Get Snipping Tool (Microsoft Store)"] = "获取截图工具（Microsoft Store）",
         ["Windows didn't let Cometsnap read Snipping Tool's folder. Choose a folder that holds the three files instead."] = "Windows 不允许 Cometsnap 读取截图工具的文件夹。请改为选择一个包含这三个文件的文件夹。",
         ["The copy didn't work. Try again, or choose a folder that holds the three files."] = "复制失败。请重试，或选择一个包含这三个文件的文件夹。",
     };
@@ -153,7 +159,8 @@ internal static class OcrEngineStrings
         ["Choose folder…"] = "फ़ोल्डर चुनें…",
         ["Pick the folder with oneocr.dll, oneocr.onemodel and onnxruntime.dll"] = "oneocr.dll, oneocr.onemodel और onnxruntime.dll वाला फ़ोल्डर चुनें",
         ["This folder doesn't have all three files: oneocr.dll, oneocr.onemodel and onnxruntime.dll."] = "इस फ़ोल्डर में तीनों फ़ाइलें नहीं हैं: oneocr.dll, oneocr.onemodel और onnxruntime.dll।",
-        ["Snipping Tool wasn't found. Get it from the Microsoft Store (Windows 11), or choose a folder that holds the three files."] = "Snipping Tool नहीं मिला। इसे Microsoft Store से लें (Windows 11), या ऐसा फ़ोल्डर चुनें जिसमें तीनों फ़ाइलें हों।",
+        ["Snipping Tool isn't installed. Get it from the Microsoft Store, then press Copy from Snipping Tool. You can uninstall it afterwards: Cometsnap keeps its own copy."] = "Snipping Tool इंस्टॉल नहीं है। इसे Microsoft Store से लें, फिर Snipping Tool से कॉपी करें दबाएँ। बाद में आप इसे अनइंस्टॉल कर सकते हैं: Cometsnap अपनी कॉपी रखता है।",
+        ["Get Snipping Tool (Microsoft Store)"] = "Snipping Tool लें (Microsoft Store)",
         ["Windows didn't let Cometsnap read Snipping Tool's folder. Choose a folder that holds the three files instead."] = "Windows ने Cometsnap को Snipping Tool का फ़ोल्डर पढ़ने नहीं दिया। इसकी जगह ऐसा फ़ोल्डर चुनें जिसमें तीनों फ़ाइलें हों।",
         ["The copy didn't work. Try again, or choose a folder that holds the three files."] = "कॉपी नहीं हो पाया। फिर से कोशिश करें, या ऐसा फ़ोल्डर चुनें जिसमें तीनों फ़ाइलें हों।",
     };
