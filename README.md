@@ -30,12 +30,15 @@ Get the installer from the [Latest build](https://github.com/mike-risky/cometsna
 
 Setup is small because it installs Microsoft's .NET Desktop Runtime 10 only if your PC does not already have it (one time, Windows asks for permission).
 
-Prefer no install? `Cometsnap-x64.exe` / `Cometsnap-arm64.exe` are portable single files with the runtime built in, so they are bigger.
-- Put a file named `portable.txt` next to the exe to keep settings and captures beside it (USB-friendly).
+Prefer no install? `Cometsnap-x64.exe` / `Cometsnap-arm64.exe` are truly portable single files:
+- Everything (settings, captures, logs, thumbnails) lives in a `CometsnapData` folder next to the exe. Nothing goes to AppData or the registry, so it runs from a USB stick.
+- No traces by default: it doesn't start with Windows and doesn't touch Snipping Tool or other capture tools unless you turn that on (Settings, or *Replace your old screen capture…* in the tray menu). Print Screen still opens Cometsnap while it runs.
+- It uses the .NET 10 Desktop Runtime that's on most PCs (Setup installs it too). If it's missing, Windows offers the download link.
+- Update now swaps in the new exe right where it is, with the same settings.
 
 Windows may show a SmartScreen warning the first time because the exe is not code-signed yet:
 click **More info → Run anyway**. Signed releases are on the way (see the code signing policy below).
-Uninstall the portable exe by quitting it from the tray and deleting the file.
+Uninstall the portable exe by quitting it from the tray and deleting the file and its `CometsnapData` folder.
 
 ### macOS
 
@@ -145,7 +148,7 @@ see [`macos/`](macos/README.md) and [`linux/`](linux/) for their details.
 - **Updates come to you**: once a day Cometsnap asks GitHub Releases whether a new version is out. A small card
   says what it brings (in your language) with **Update now**, **Later** and **Skip this version**; Update now downloads
   the small installer, checks it and restarts Cometsnap. Nothing installs without your click, and *Settings › Updates*
-  turns the check off. The portable exe gets a download link; macOS and Linux have the same card
+  turns the check off. The portable exe updates itself in place (or gets a download link when its folder is read-only); macOS and Linux have the same card
 
 ## Keys
 

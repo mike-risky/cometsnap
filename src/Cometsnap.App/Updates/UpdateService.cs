@@ -11,7 +11,9 @@ namespace Cometsnap.App.Updates;
 /// <summary>
 /// Once a day, asks GitHub Releases whether a newer Cometsnap is out and shows the update card.
 /// Installed (Setup): Update now downloads the small installer, checks its SHA-256, runs it quietly
-/// and Cometsnap restarts. Portable: the card links to the download. Nothing installs without a click.
+/// and Cometsnap restarts. Portable: Update now downloads the new exe, checks its SHA-256, puts it in
+/// place of this one and restarts (see Core/Updates/PortableUpdate.cs); where the folder is read-only
+/// the card links to the download instead. Nothing installs without a click.
 /// </summary>
 public sealed class UpdateService
 {
@@ -49,6 +51,8 @@ public sealed class UpdateService
         {
 #if INSTALLED_FLAVOR
             return true;
+#elif PORTABLE_FLAVOR
+            return false;
 #else
             var dir = Path.GetDirectoryName(Environment.ProcessPath ?? "");
             return dir is not null && File.Exists(Path.Combine(dir, "unins000.exe"));
@@ -58,7 +62,27 @@ public sealed class UpdateService
 
     private static string Arch => RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64";
 
-    public void Start() => _timer.Start();
+    public void Start()
+    {
+        _timer.Start();
+        if (!IsInstalled) _ = CleanUpAfterPortableUpdateAsync();
+    }
+
+    /// <summary>The exe this Cometsnap runs from (null when it can't replace itself).</summary>
+    private static string? PortableExe =>
+        Environment.ProcessPath is { } exe && exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && PortableUpdate.CanWriteBeside(exe) ? exe : null;
+
+    /// <summary>The previous version (renamed .old) may still be closing: try for a little while.</summary>
+    private static async Task CleanUpAfterPortableUpdateAsync()
+    {
+        if (Environment.ProcessPath is not { } exe) return;
+        for (var i = 0; i < 20; i++)
+        {
+            if (PortableUpdate.CleanUp(exe)) return;
+            await Task.Delay(1500);
+        }
+        Log.Info("Could not remove the previous portable exe yet");
+    }
 
     public void SetAutomatic(bool on)
     {
@@ -119,8 +143,10 @@ public sealed class UpdateService
             _card.ShowEverything += () => Open(ChangelogUrl(L.Language));
         }
         _card.ShowOffer(offer,
-            IsInstalled ? L.T("Update now") : L.T("Download"),
-            IsInstalled ? null : L.T("Portable Cometsnap: download the new file and use it instead of this one."));
+            IsInstalled || PortableExe is not null ? L.T("Update now") : L.T("Download"),
+            IsInstalled ? null : PortableExe is not null
+                ? L.T("Portable Cometsnap updates itself right here: same folder, same settings.")
+                : L.T("Portable Cometsnap: download the new file and use it instead of this one."));
     }
 
     private async Task UpdateNowAsync()
@@ -129,7 +155,8 @@ public sealed class UpdateService
         var release = offer.Release;
         if (!IsInstalled)
         {
-            // Portable: the new exe goes wherever the user keeps this one.
+            if (await UpdatePortableAsync(offer, card)) return;
+            // Read-only folder (or the download failed): the new exe goes wherever the user keeps this one.
             var exe = release.Asset($"Cometsnap-{Arch}.exe");
             Open(exe?.Url ?? release.PageUrl);
             card.Hide();
@@ -173,6 +200,55 @@ public sealed class UpdateService
         }
         await Task.Delay(800);
         _app.Quit();
+    }
+
+    /// <summary>
+    /// Portable: downloads the new exe beside this one, checks it, swaps the files and starts the new
+    /// one (which takes over from this one, see Program). False when it could not, so the caller
+    /// falls back to the download link.
+    /// </summary>
+    private async Task<bool> UpdatePortableAsync(UpdateOffer offer, UpdateCard card)
+    {
+        var name = $"Cometsnap-{Arch}.exe";
+        if (PortableExe is not { } exe || offer.Release.Asset(name) is null) return false;
+        var download = PortableUpdate.DownloadPathFor(exe);
+        card.SetBusy(true, L.F("Downloading… {0}%", 0));
+        try
+        {
+            var progress = new Progress<double>(p => card.SetStatus(L.F("Downloading… {0}%", (int)Math.Round(p * 100))));
+            await _checker.DownloadAsync(offer.Release, name, download, "SHA256SUMS.txt", progress);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Downloading the portable update failed", ex);
+            PortableUpdate.CleanUp(exe);
+            card.SetBusy(false, L.T("The update could not be downloaded. Try again later."));
+            return true; // the card says why; no need to open the browser too
+        }
+
+        if (!PortableUpdate.Swap(exe, download))
+        {
+            Log.Info("Could not put the portable update in place");
+            PortableUpdate.CleanUp(exe);
+            card.SetBusy(false, null);
+            return false;
+        }
+
+        card.SetBusy(true, L.T("Cometsnap restarts in a moment."));
+        try
+        {
+            Process.Start(new ProcessStartInfo(exe, "--updated") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! });
+            Log.Info($"Portable updated to {offer.Version}: starting the new exe");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Starting the updated portable exe failed", ex);
+            card.SetBusy(false, L.T("Updated. Start Cometsnap again to use the new version."));
+            return true;
+        }
+        await Task.Delay(800);
+        _app.Quit();
+        return true;
     }
 
     /// <summary>cometsnap.com/changelog in the app's language.</summary>

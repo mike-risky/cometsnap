@@ -69,10 +69,12 @@ public static class L
             if (Merged.TryGetValue(code, out var cached)) return cached;
             var main = MainTable(code);
             if (main is null) return null;
-            // The update texts live in UpdateStrings.cs; the main table wins on a duplicate.
+            // The update and portable texts live in UpdateStrings.cs and PortableStrings.cs; the main table wins on a duplicate.
             var all = new Dictionary<string, string>(main);
             if (UpdateStrings.Table(code) is { } updates)
                 foreach (var (k, v) in updates) all.TryAdd(k, v);
+            if (PortableStrings.Table(code) is { } portable)
+                foreach (var (k, v) in portable) all.TryAdd(k, v);
             return Merged[code] = all;
         }
     }

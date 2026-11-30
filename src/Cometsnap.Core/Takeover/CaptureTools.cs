@@ -172,8 +172,29 @@ public static class CaptureTools
     /// True when the user just asked for it: also clears a "Disabled" set in Task Manager's Startup apps.
     /// False for the silent sync at launch, which must respect that choice.
     /// </param>
-    public static void SetCometsnapStartsWithWindows(string exePath, bool enabled, bool overrideTaskManager = true)
+    /// <param name="removeOnlyOwn">
+    /// Portable: turning it off removes the entry only when it starts this very exe (so a portable
+    /// copy never switches off the installed Cometsnap), and clears Task Manager's note about it too.
+    /// </param>
+    public static void SetCometsnapStartsWithWindows(string exePath, bool enabled, bool overrideTaskManager = true, bool removeOnlyOwn = false)
     {
+        if (!enabled && removeOnlyOwn)
+        {
+            if (!IsCometsnapStartingWithWindows(exePath)) return;
+            try
+            {
+                using var run = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+                run?.DeleteValue(CometsnapRunName, throwOnMissingValue: false);
+                using var approved = Registry.CurrentUser.OpenSubKey(StartupApprovedKey, writable: true);
+                approved?.DeleteValue(CometsnapRunName, throwOnMissingValue: false);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Could not remove Cometsnap's start with Windows", ex);
+            }
+            return;
+        }
+
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
