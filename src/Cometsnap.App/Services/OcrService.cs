@@ -1,10 +1,7 @@
-using System.Runtime.InteropServices.WindowsRuntime;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Cometsnap.Core.Diagnostics;
 using Cometsnap.Core.Text;
-using Windows.Graphics.Imaging;
-using Windows.Media.Ocr;
 
 namespace Cometsnap.App.Services;
 
@@ -15,7 +12,8 @@ public sealed record OcrOutcome(string Text, int Lines, string? Language, bool E
 }
 
 /// <summary>
-/// Reads the text in an image with the OCR engine built into Windows (Windows.Media.Ocr).
+/// Reads the text in an image with the OCR engine built into Windows (Windows.Media.Ocr, called
+/// through the small bridge in Core/Text/WindowsOcr.cs).
 /// Everything stays on the PC: no upload, no account. It uses the languages installed in
 /// Windows (Settings &gt; Time &amp; language), and works best on screen text at its normal size.
 /// </summary>
@@ -24,25 +22,22 @@ public static class OcrService
     /// <summary>Small screen text reads much better when it is scaled up first.</summary>
     private const int UpscaleBelow = 1600;
 
-    private static OcrEngine? _engine;
+    private static WindowsOcr? _engine;
+    private static int _maxDimension = 10000;
     private static bool _triedEngine;
 
     /// <summary>The language the engine reads, like "en-US" (null when Windows has no OCR language).</summary>
-    public static string? EngineLanguage => Engine()?.RecognizerLanguage?.LanguageTag;
+    public static string? EngineLanguage => Engine()?.LanguageTag;
 
-    private static OcrEngine? Engine()
+    private static WindowsOcr? Engine()
     {
         if (_triedEngine) return _engine;
         _triedEngine = true;
         try
         {
-            _engine = OcrEngine.TryCreateFromUserProfileLanguages();
-            if (_engine is null)
-            {
-                var any = OcrEngine.AvailableRecognizerLanguages.FirstOrDefault();
-                if (any is not null) _engine = OcrEngine.TryCreateFromLanguage(any);
-            }
-            Log.Info(_engine is null ? "OCR: no recognizer language installed" : $"OCR engine: {_engine.RecognizerLanguage.LanguageTag}");
+            _engine = WindowsOcr.TryCreate();
+            if (_engine is not null) _maxDimension = WindowsOcr.MaxImageDimension();
+            Log.Info(_engine is null ? "OCR: no recognizer language installed" : $"OCR engine: {_engine.LanguageTag}");
         }
         catch (Exception ex)
         {
@@ -63,7 +58,7 @@ public static class OcrService
         var pixels = new byte[stride * height];
         source.CopyPixels(pixels, stride, 0);
 
-        var max = (int)OcrEngine.MaxImageDimension;
+        var max = _maxDimension;
         var scale = Math.Max(width, height) < UpscaleBelow ? 2 : 1;
         if (width * scale > max) scale = 1;
         var bandRows = Math.Max(64, max / scale - 8);
@@ -104,26 +99,13 @@ public static class OcrService
         }
 
         var text = OcrText.Join(lines);
-        return new OcrOutcome(text, lines.Count, engine.RecognizerLanguage?.LanguageTag, EngineMissing: false);
+        return new OcrOutcome(text, lines.Count, engine.LanguageTag, EngineMissing: false);
     }
 
-    private static async Task AddLines(OcrEngine engine, byte[] bgra, int width, int height, double toImage, int offsetY, List<RecognizedLine> into)
+    private static async Task AddLines(WindowsOcr engine, byte[] bgra, int width, int height, double toImage, int offsetY, List<RecognizedLine> into)
     {
-        using var bitmap = SoftwareBitmap.CreateCopyFromBuffer(bgra.AsBuffer(), BitmapPixelFormat.Bgra8, width, height, BitmapAlphaMode.Premultiplied);
-        var result = await engine.RecognizeAsync(bitmap);
-        foreach (var line in result.Lines)
-        {
-            if (line.Words.Count == 0) continue;
-            double left = double.MaxValue, top = double.MaxValue, bottom = 0;
-            foreach (var word in line.Words)
-            {
-                var r = word.BoundingRect;
-                left = Math.Min(left, r.X);
-                top = Math.Min(top, r.Y);
-                bottom = Math.Max(bottom, r.Y + r.Height);
-            }
-            into.Add(new RecognizedLine(line.Text, left * toImage, offsetY + top * toImage, (bottom - top) * toImage));
-        }
+        foreach (var line in await engine.RecognizeAsync(bgra, width, height))
+            into.Add(new RecognizedLine(line.Text, line.Left * toImage, offsetY + line.Top * toImage, (line.Bottom - line.Top) * toImage));
     }
 
     /// <summary>Rows of a single color: safe places to cut a tall image.</summary>

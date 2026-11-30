@@ -33,6 +33,15 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build
         run: dotnet build Cometsnap.sln -c Release
+      - name: Windows OCR language (for the OCR test)
+        continue-on-error: true
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          # WindowsOcrTests reads real text with Windows' OCR engine when an OCR language is installed.
+          Get-WindowsCapability -Online -Name "Language.OCR*" | Where-Object State -eq Installed | ForEach-Object Name
+          $en = Get-WindowsCapability -Online -Name "Language.OCR~~~en-US~0.0.1.0"
+          if ($en.State -ne "Installed") { Add-WindowsCapability -Online -Name "Language.OCR~~~en-US~0.0.1.0" | Out-Host }
       - name: Test
         run: dotnet test Cometsnap.sln -c Release --no-build --logger "console;verbosity=normal"
 
