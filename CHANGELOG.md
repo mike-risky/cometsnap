@@ -7,6 +7,15 @@ Downloads are on the [Releases page](https://github.com/mike-risky/cometsnap/rel
 Changes merged after the last release show up under "Latest build" first: they are already in the
 `nightly`, `macos-nightly` and `linux-nightly` builds and become part of the next numbered release.
 
+## Latest build (coming in the next release)
+
+### Fixed
+- **Print Screen stays Cometsnap's, even after Snipping Tool comes back.** On Windows, reinstalling or updating
+  Snipping Tool (or a Windows update) could hand Print Screen back to it, so Snipping Tool opened instead of
+  Cometsnap. The installed Cometsnap now keeps Windows' "Use the Print screen key to open screen capture" switched
+  off while it owns the key, re-arms its keyboard hook every few seconds so no other app can get in front of it,
+  and has a backup hotkey that still opens Cometsnap (and repairs the hook) if Windows ever drops it.
+
 ## v1.7.0 — 30 November 2026
 
 ### Improved
