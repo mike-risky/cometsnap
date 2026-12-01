@@ -1,6 +1,40 @@
 {
   "//": "Short lines for the in-app 'Cometsnap X is here' card, in all 8 languages, newest first. 'latest' is what the next release adds: rename it to the version number (e.g. \"1.4.0\") when you tag the release, together with CHANGELOG.md, and start a new empty 'latest'. At most 2 or 3 short lines per version.",
   "latest": {},
+  "1.7.1": {
+    "en": [
+      "Print Screen stays Cometsnap's, even after Snipping Tool is reinstalled or updated.",
+      "Keyboards with a screenshot key (like Logitech MX Keys) now open Cometsnap: Win+Shift+S is Cometsnap's too while it owns Print Screen."
+    ],
+    "fr": [
+      "Impr. écran reste à Cometsnap, même après une réinstallation ou une mise à jour de l’Outil Capture d’écran.",
+      "Les claviers avec une touche de capture (comme le Logitech MX Keys) ouvrent maintenant Cometsnap : Win+Maj+S lui revient aussi tant qu’il garde Impr. écran."
+    ],
+    "de": [
+      "Die Druck-Taste bleibt bei Cometsnap, auch nach einer Neuinstallation oder einem Update des Snipping Tools.",
+      "Tastaturen mit Screenshot-Taste (wie Logitech MX Keys) öffnen jetzt Cometsnap: Win+Umschalt+S gehört Cometsnap, solange es die Druck-Taste reserviert."
+    ],
+    "it": [
+      "Il tasto Stamp resta a Cometsnap, anche dopo una reinstallazione o un aggiornamento dello Strumento di cattura.",
+      "Le tastiere con un tasto di cattura (come Logitech MX Keys) ora aprono Cometsnap: anche Win+Maiusc+S è di Cometsnap finché tiene il tasto Stamp."
+    ],
+    "es": [
+      "Impr Pant sigue siendo de Cometsnap, incluso tras reinstalar o actualizar la Herramienta Recortes.",
+      "Los teclados con tecla de captura (como el Logitech MX Keys) ahora abren Cometsnap: Win+Mayús+S también es suyo mientras tenga Impr Pant."
+    ],
+    "pt": [
+      "O Print Screen continua do Cometsnap, mesmo depois de reinstalar ou atualizar a Ferramenta de Captura.",
+      "Teclados com tecla de captura (como o Logitech MX Keys) agora abrem o Cometsnap: Win+Shift+S também é dele enquanto for dono do Print Screen."
+    ],
+    "zh": [
+      "即使重新安装或更新截图工具，Print Screen 键也始终属于 Cometsnap。",
+      "带截图键的键盘（如罗技 MX Keys）现在会打开 Cometsnap：只要 Cometsnap 占用 Print Screen，Win+Shift+S 也归它。"
+    ],
+    "hi": [
+      "Snipping Tool को दोबारा इंस्टॉल या अपडेट करने के बाद भी Print Screen कुंजी Cometsnap की ही रहती है।",
+      "स्क्रीनशॉट कुंजी वाले कीबोर्ड (जैसे Logitech MX Keys) अब Cometsnap खोलते हैं: जब तक Print Screen Cometsnap के पास है, Win+Shift+S भी उसी का है।"
+    ]
+  },
   "1.7.0": {
     "en": [
       "Copy text can now use OneOCR, the engine inside Windows 11's Snipping Tool, for handwriting and tricky text (Settings > Capturing).",
