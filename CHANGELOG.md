@@ -15,6 +15,9 @@ Changes merged after the last release show up under "Latest build" first: they a
   Cometsnap. The installed Cometsnap now keeps Windows' "Use the Print screen key to open screen capture" switched
   off while it owns the key, re-arms its keyboard hook every few seconds so no other app can get in front of it,
   and has a backup hotkey that still opens Cometsnap (and repairs the hook) if Windows ever drops it.
+- **Keyboards with a screenshot key.** Many keyboards (and their software) send Win+Shift+S, Snipping Tool's own
+  shortcut, instead of Print Screen, so Snipping Tool opened however well Cometsnap held Print Screen. While Cometsnap
+  owns Print Screen, Win+Shift+S now opens Cometsnap too. You can switch that off in Settings.
 
 ## v1.7.0 — 30 November 2026
 

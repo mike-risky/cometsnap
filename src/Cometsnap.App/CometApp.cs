@@ -154,6 +154,7 @@ public sealed class CometApp : Application
             Shift = () => Recorder.ToggleRegion(RecordingFormat.Mp4),
             CtrlShift = () => Recorder.ToggleRegion(RecordingFormat.Gif),
             CtrlAlt = Scrolling.Start,
+            TakeSnipShortcut = () => Settings.TakeOverSnipShortcut,
         };
         KeepSnippingToolOffPrintScreen(reregister: false);
         var printScreenOk = RegisterHotkeys(announce: Settings.ReplaceOfferAnswered);

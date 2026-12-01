@@ -7,6 +7,8 @@ internal static class Strings
 {
     public static readonly IReadOnlyDictionary<string, string> French = new Dictionary<string, string>
     {
+        ["Win+Shift+S opens Cometsnap too"] = "Win+Maj+S ouvre aussi Cometsnap",
+        ["For keyboards whose screenshot key opens Snipping Tool. Works while Cometsnap owns Print Screen."] = "Pour les claviers dont la touche de capture ouvre l’Outil Capture d’écran. Actif tant que Cometsnap garde la touche Impr. écran.",
         ["Cometsnap: capture in {0} s"] = "Cometsnap : capture dans {0} s",
         ["Save capture"] = "Enregistrer la capture",
         ["PNG image"] = "Image PNG",
@@ -571,6 +573,8 @@ internal static class Strings
 
     public static readonly IReadOnlyDictionary<string, string> German = new Dictionary<string, string>
     {
+        ["Win+Shift+S opens Cometsnap too"] = "Win+Umschalt+S öffnet auch Cometsnap",
+        ["For keyboards whose screenshot key opens Snipping Tool. Works while Cometsnap owns Print Screen."] = "Für Tastaturen, deren Screenshot-Taste das Snipping Tool öffnet. Gilt, solange Cometsnap die Druck-Taste reserviert.",
         ["Cometsnap: capture in {0} s"] = "Cometsnap: Aufnahme in {0} s",
         ["Save capture"] = "Aufnahme speichern",
         ["PNG image"] = "PNG-Bild",
@@ -1135,6 +1139,8 @@ internal static class Strings
 
     public static readonly IReadOnlyDictionary<string, string> Italian = new Dictionary<string, string>
     {
+        ["Win+Shift+S opens Cometsnap too"] = "Anche Win+Maiusc+S apre Cometsnap",
+        ["For keyboards whose screenshot key opens Snipping Tool. Works while Cometsnap owns Print Screen."] = "Per le tastiere il cui tasto di cattura apre lo Strumento di cattura. Vale finché Cometsnap tiene il tasto Stamp.",
         ["Cometsnap: capture in {0} s"] = "Cometsnap: cattura tra {0} s",
         ["Save capture"] = "Salva la cattura",
         ["PNG image"] = "Immagine PNG",
@@ -1699,6 +1705,8 @@ internal static class Strings
 
     public static readonly IReadOnlyDictionary<string, string> Spanish = new Dictionary<string, string>
     {
+        ["Win+Shift+S opens Cometsnap too"] = "Win+Mayús+S también abre Cometsnap",
+        ["For keyboards whose screenshot key opens Snipping Tool. Works while Cometsnap owns Print Screen."] = "Para teclados cuya tecla de captura abre la Herramienta Recortes. Funciona mientras Cometsnap tenga la tecla Impr Pant.",
         ["Cometsnap: capture in {0} s"] = "Cometsnap: captura en {0} s",
         ["Save capture"] = "Guardar captura",
         ["PNG image"] = "Imagen PNG",
@@ -2263,6 +2271,8 @@ internal static class Strings
 
     public static readonly IReadOnlyDictionary<string, string> Chinese = new Dictionary<string, string>
     {
+        ["Win+Shift+S opens Cometsnap too"] = "Win+Shift+S 也打开 Cometsnap",
+        ["For keyboards whose screenshot key opens Snipping Tool. Works while Cometsnap owns Print Screen."] = "适用于截图键会打开截图工具的键盘。在 Cometsnap 占用 Print Screen 键时生效。",
         ["Cometsnap: capture in {0} s"] = "Cometsnap：{0} 秒后截图",
         ["Save capture"] = "保存截图",
         ["PNG image"] = "PNG 图像",
@@ -2827,6 +2837,8 @@ internal static class Strings
 
     public static readonly IReadOnlyDictionary<string, string> Hindi = new Dictionary<string, string>
     {
+        ["Win+Shift+S opens Cometsnap too"] = "Win+Shift+S से भी Cometsnap खुलेगा",
+        ["For keyboards whose screenshot key opens Snipping Tool. Works while Cometsnap owns Print Screen."] = "उन कीबोर्ड के लिए जिनकी स्क्रीनशॉट कुंजी Snipping Tool खोलती है। तब तक काम करता है जब तक Print Screen कुंजी Cometsnap के पास है।",
         ["Cometsnap: capture in {0} s"] = "Cometsnap: {0} सेकंड में कैप्चर",
         ["Save capture"] = "कैप्चर सेव करें",
         ["PNG image"] = "PNG इमेज",
@@ -3391,6 +3403,8 @@ internal static class Strings
 
     public static readonly IReadOnlyDictionary<string, string> Portuguese = new Dictionary<string, string>
     {
+        ["Win+Shift+S opens Cometsnap too"] = "Win+Shift+S também abre o Cometsnap",
+        ["For keyboards whose screenshot key opens Snipping Tool. Works while Cometsnap owns Print Screen."] = "Para teclados cuja tecla de captura abre a Ferramenta de Captura. Funciona enquanto o Cometsnap for dono da tecla Print Screen.",
         ["Cometsnap: capture in {0} s"] = "Cometsnap: captura em {0} s",
         ["Save capture"] = "Salvar captura",
         ["PNG image"] = "Imagem PNG",

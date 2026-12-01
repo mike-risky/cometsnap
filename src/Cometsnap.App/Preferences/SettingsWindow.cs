@@ -180,6 +180,11 @@ public sealed class SettingsWindow : Window
             S.TakeOverPrintScreen = v;
             _app.ReapplyHotkeys();
         }));
+        stack.Children.Add(Switch(L.T("Win+Shift+S opens Cometsnap too"), L.T("For keyboards whose screenshot key opens Snipping Tool. Works while Cometsnap owns Print Screen."), S.TakeOverSnipShortcut, v =>
+        {
+            S.TakeOverSnipShortcut = v;
+            _app.TrySaveSettings();
+        }));
         stack.Children.Add(HotkeyRow(L.T("Capture region / window"), () => S.CaptureHotkey, v => S.CaptureHotkey = v, new AppSettings().CaptureHotkey));
         stack.Children.Add(HotkeyRow(L.T("Backup shortcut for capture"), () => S.CaptureHotkeyFallback, v => S.CaptureHotkeyFallback = v, new AppSettings().CaptureHotkeyFallback));
         stack.Children.Add(HotkeyRow(L.T("Fullscreen (monitor under the mouse)"), () => S.FullscreenHotkey, v => S.FullscreenHotkey = v, new AppSettings().FullscreenHotkey));
