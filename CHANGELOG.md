@@ -7,7 +7,7 @@ Downloads are on the [Releases page](https://github.com/mike-risky/cometsnap/rel
 Changes merged after the last release show up under "Latest build" first: they are already in the
 `nightly`, `macos-nightly` and `linux-nightly` builds and become part of the next numbered release.
 
-## Latest build (coming in the next release)
+## v1.7.1 — 1 December 2026
 
 ### Fixed
 - **Print Screen stays Cometsnap's, even after Snipping Tool comes back.** On Windows, reinstalling or updating
