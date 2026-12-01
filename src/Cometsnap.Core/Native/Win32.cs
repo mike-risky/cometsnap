@@ -317,6 +317,13 @@ public static class Win32
     public const int VK_LWIN = 0x5B;
     public const int VK_RWIN = 0x5C;
     public const uint LLKHF_INJECTED = 0x10;
+    public const uint VK_S = 0x53;
+    /// <summary>An unassigned key: tapping it while Win is held stops the Start menu from opening on release.</summary>
+    public const byte VK_UNASSIGNED_E8 = 0xE8;
+    public const uint KEYEVENTF_KEYUP = 0x0002;
+
+    [DllImport("user32.dll")]
+    public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct KBDLLHOOKSTRUCT

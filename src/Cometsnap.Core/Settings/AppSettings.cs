@@ -143,6 +143,12 @@ public sealed class AppSettings
     public bool TakeOverPrintScreen { get; set; }
 
     /// <summary>
+    /// While Cometsnap owns Print Screen, Win+Shift+S (Windows' Snipping Tool shortcut) opens Cometsnap too.
+    /// Many keyboards' screenshot keys send Win+Shift+S instead of Print Screen.
+    /// </summary>
+    public bool TakeOverSnipShortcut { get; set; } = true;
+
+    /// <summary>
     /// Start Cometsnap when you log in to Windows (HKCU Run key). On by default; kept pointing
     /// at the exe you last launched, so a new download keeps auto-starting.
     /// </summary>

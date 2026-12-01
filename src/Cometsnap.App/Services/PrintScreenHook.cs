@@ -39,6 +39,13 @@ public sealed class PrintScreenHook : IDisposable
     /// <summary>Optional: Ctrl+Alt+Print Screen (scrolling capture).</summary>
     public Action? CtrlAlt { get; set; }
 
+    /// <summary>
+    /// Also take Win+Shift+S, Windows' own "open Snipping Tool" shortcut. Many keyboards and their
+    /// software (a "screenshot" key, Logitech Options+, Copilot keyboards...) send Win+Shift+S instead
+    /// of Print Screen, so Snipping Tool opened however well Cometsnap held Print Screen.
+    /// </summary>
+    public Func<bool>? TakeSnipShortcut { get; set; }
+
     public bool IsInstalled => _thread is not null;
 
     // The hook lives on its own small thread with its own message loop. Windows calls a
@@ -181,6 +188,9 @@ public sealed class PrintScreenHook : IDisposable
         if (nCode >= 0)
         {
             var info = Marshal.PtrToStructure<Win32.KBDLLHOOKSTRUCT>(lParam);
+            if (info.vkCode == Win32.VK_S && HandleSnipShortcut(info, wParam.ToInt32())) return (IntPtr)1;
+            if (info.vkCode == Win32.VK_SNAPSHOT && (info.flags & Win32.LLKHF_INJECTED) != 0)
+                Note("Print Screen sent by software (injected), left alone");
             if (info.vkCode == Win32.VK_SNAPSHOT && (info.flags & Win32.LLKHF_INJECTED) == 0)
             {
                 var msg = wParam.ToInt32();
@@ -218,6 +228,53 @@ public sealed class PrintScreenHook : IDisposable
             }
         }
         return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+    }
+
+    private bool _snipDown;
+
+    /// <summary>Win+Shift+S (no Ctrl or Alt): Cometsnap's region capture instead of Snipping Tool. True = swallowed.</summary>
+    private bool HandleSnipShortcut(Win32.KBDLLHOOKSTRUCT info, int msg)
+    {
+        var isDown = msg is Win32.WM_KEYDOWN or Win32.WM_SYSKEYDOWN;
+        var isUp = msg is Win32.WM_KEYUP or Win32.WM_SYSKEYUP;
+        if (isUp && _snipDown)
+        {
+            _snipDown = false;
+            return true; // its down was ours, so the up is too
+        }
+        if (!isDown) return false;
+        var win = Win32.IsKeyDown(Win32.VK_LWIN) || Win32.IsKeyDown(Win32.VK_RWIN);
+        if (!win || !Win32.IsKeyDown(Win32.VK_SHIFT) || Win32.IsKeyDown(Win32.VK_CONTROL) || Win32.IsKeyDown(Win32.VK_MENU))
+            return false;
+        var injected = (info.flags & Win32.LLKHF_INJECTED) != 0;
+        if (TakeSnipShortcut?.Invoke() != true)
+        {
+            Note($"Win+Shift+S pressed{(injected ? " (sent by software)" : "")}: left to Snipping Tool (setting off)");
+            return false;
+        }
+        if (_snipDown) return true; // auto-repeat
+        _snipDown = true;
+        Note($"Win+Shift+S pressed{(injected ? " (sent by software)" : "")}: Cometsnap captures");
+        // Tap an unassigned key so letting go of Win doesn't open the Start menu.
+        Win32.keybd_event(Win32.VK_UNASSIGNED_E8, 0, 0, UIntPtr.Zero);
+        Win32.keybd_event(Win32.VK_UNASSIGNED_E8, 0, Win32.KEYEVENTF_KEYUP, UIntPtr.Zero);
+        _dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
+        {
+            try { _plain(); }
+            catch (Exception ex) { Log.Error("Win+Shift+S action failed", ex); }
+        });
+        return true;
+    }
+
+    private readonly Dictionary<string, DateTime> _noted = new();
+
+    /// <summary>Logs a key event at most once a minute per kind, off the hook thread (the hook must stay fast).</summary>
+    private void Note(string what)
+    {
+        var now = DateTime.UtcNow;
+        if (_noted.TryGetValue(what, out var last) && now - last < TimeSpan.FromMinutes(1)) return;
+        _noted[what] = now;
+        ThreadPool.QueueUserWorkItem(_ => Log.Info(what));
     }
 
     public void Dispose() => Uninstall();
