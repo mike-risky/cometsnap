@@ -155,7 +155,16 @@ public sealed class CometApp : Application
             CtrlShift = () => Recorder.ToggleRegion(RecordingFormat.Gif),
             CtrlAlt = Scrolling.Start,
         };
+        KeepSnippingToolOffPrintScreen(reregister: false);
         var printScreenOk = RegisterHotkeys(announce: Settings.ReplaceOfferAnswered);
+        _printScreenGuard = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        _printScreenGuard.Tick += (_, _) => KeepSnippingToolOffPrintScreen();
+        _printScreenGuard.Start();
+        Microsoft.Win32.SystemEvents.SessionSwitch += (_, e) =>
+        {
+            if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock)
+                Dispatcher.BeginInvoke(() => KeepSnippingToolOffPrintScreen());
+        };
 
         ListenForOtherLaunches();
         var fromInstaller = !Paths.IsPortable && TakeInstallerChoices();
@@ -277,6 +286,25 @@ public sealed class CometApp : Application
         });
     }
 
+    private DispatcherTimer? _printScreenGuard;
+
+    /// <summary>
+    /// Installed Cometsnap that owns Print Screen keeps Windows' "Use the Print screen key to open
+    /// screen capture" switched off. Reinstalling or updating Snipping Tool, a Windows update, or our
+    /// own uninstaller can switch it back on, and then Snipping Tool opens whenever the keyboard
+    /// hook misses a press. Checked at start, on unlock and every minute (one registry read).
+    /// Portable leaves Windows settings alone: the hook alone keeps the key there.
+    /// </summary>
+    private void KeepSnippingToolOffPrintScreen(bool reregister = true)
+    {
+        if (Paths.IsPortable || !Settings.TakeOverPrintScreen) return;
+        var snipping = CaptureTools.SnippingSetting();
+        if (snipping == false) return;
+        Log.Info($"Snipping Tool had Print Screen again (setting: {(snipping is null ? "not set, on by default" : "on")}): switching it off");
+        if (CaptureTools.DisableSnippingPrintScreen() && reregister && _hotkeys is not null)
+            RegisterHotkeys(announce: false); // the backup Print Screen hotkey can register now
+    }
+
     private static bool UsesPrintScreen(string gesture) =>
         gesture.Contains("PrintScreen", StringComparison.OrdinalIgnoreCase) || gesture.Contains("PrtSc", StringComparison.OrdinalIgnoreCase);
 
@@ -291,7 +319,17 @@ public sealed class CometApp : Application
         _failedHotkeys.Clear();
         bool Register(string gesture, Action action)
         {
-            var ok = hooked && UsesPrintScreen(gesture) ? HookCovers(gesture) : _hotkeys.TryRegister(gesture, action);
+            bool ok;
+            if (hooked && UsesPrintScreen(gesture) && HookCovers(gesture))
+            {
+                // The hook handles it. Also register it as a normal hotkey: while the hook works it
+                // swallows the key and this never fires; if Windows dropped the hook or another app's
+                // hook got in first, the press still opens Cometsnap and the hook is put back.
+                var printScreen = _printScreen!;
+                _hotkeys.TryRegister(gesture, () => { printScreen.ReportBypassed(); action(); });
+                ok = true;
+            }
+            else ok = _hotkeys.TryRegister(gesture, action);
             if (!ok) _failedHotkeys.Add(gesture);
             return ok;
         }

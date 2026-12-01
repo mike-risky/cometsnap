@@ -51,6 +51,13 @@ public sealed class PrintScreenHook : IDisposable
 
     private const uint WM_QUIT = 0x0012;
     private const uint WM_REHOOK = 0x8000 + 1; // WM_APP + 1
+    private const uint WM_REFRESH = 0x8000 + 2; // WM_APP + 2: the quiet periodic re-hook
+
+    // Windows silently drops a low-level hook it finds too slow (and says nothing), and a hook
+    // another app installs later runs before ours and can eat Print Screen first. Hooking again
+    // every few seconds puts Cometsnap back at the front and brings a dropped hook back.
+    private static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(10);
+    private System.Threading.Timer? _refreshTimer;
 
     public bool Install()
     {
@@ -67,10 +74,9 @@ public sealed class PrintScreenHook : IDisposable
             if (!ok) return;
             while (Win32.GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
             {
-                if (msg.message == WM_REHOOK)
+                if (msg.message is WM_REHOOK or WM_REFRESH)
                 {
-                    Unhook();
-                    Hook();
+                    Refresh(quiet: msg.message == WM_REFRESH);
                     continue;
                 }
                 Win32.TranslateMessage(ref msg);
@@ -87,6 +93,7 @@ public sealed class PrintScreenHook : IDisposable
         ready.Wait();
         if (!ok) return false;
         _thread = thread;
+        _refreshTimer = new System.Threading.Timer(_ => PostToHookThread(WM_REFRESH), null, RefreshEvery, RefreshEvery);
         Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
         Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
         return true;
@@ -95,6 +102,8 @@ public sealed class PrintScreenHook : IDisposable
     public void Uninstall()
     {
         if (_thread is not { } thread) return;
+        _refreshTimer?.Dispose();
+        _refreshTimer = null;
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
         Win32.PostThreadMessage(_threadId, WM_QUIT, IntPtr.Zero, IntPtr.Zero);
@@ -115,9 +124,21 @@ public sealed class PrintScreenHook : IDisposable
             Rehook();
     }
 
-    private void Rehook()
+    private void Rehook() => PostToHookThread(WM_REHOOK);
+
+    private void PostToHookThread(uint message)
     {
-        if (_thread is not null) Win32.PostThreadMessage(_threadId, WM_REHOOK, IntPtr.Zero, IntPtr.Zero);
+        if (_thread is not null) Win32.PostThreadMessage(_threadId, message, IntPtr.Zero, IntPtr.Zero);
+    }
+
+    /// <summary>
+    /// Print Screen reached Windows' hotkey (Cometsnap's backup registration) instead of the hook:
+    /// the hook was dropped or another app's hook got in first. Hook again right away.
+    /// </summary>
+    public void ReportBypassed()
+    {
+        Log.Info("Print Screen went past the hook (dropped by Windows or taken by another app): hooking again");
+        Rehook();
     }
 
     private bool Hook()
@@ -128,6 +149,24 @@ public sealed class PrintScreenHook : IDisposable
         else
             Log.Info("Print Screen hook installed");
         return _hook != IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// Hooks again: the new hook goes in first and the old one comes out after, so there is never a
+    /// moment without one. The newest hook runs first, so this also puts Cometsnap back in front.
+    /// </summary>
+    private void Refresh(bool quiet)
+    {
+        var old = _hook;
+        var fresh = Win32.SetWindowsHookEx(Win32.WH_KEYBOARD_LL, _proc, Win32.GetModuleHandle(null), 0);
+        if (fresh == IntPtr.Zero)
+        {
+            Log.Error($"Print Screen re-hook failed (error {Marshal.GetLastWin32Error()}), keeping the old hook");
+            return;
+        }
+        _hook = fresh;
+        if (old != IntPtr.Zero) Win32.UnhookWindowsHookEx(old);
+        if (!quiet) Log.Info("Print Screen hook installed again");
     }
 
     private void Unhook()
