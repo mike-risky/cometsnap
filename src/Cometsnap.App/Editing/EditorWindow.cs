@@ -494,8 +494,7 @@ public sealed class EditorWindow : Window
                 return;
 
             case EditorTool.Pen:
-            case EditorTool.Highlighter:
-                var pen = _tool == EditorTool.Pen ? new PenAnnotation() : new HighlighterAnnotation();
+                var pen = new PenAnnotation();
                 pen.Color = _color;
                 pen.Thickness = StrokeFor(_size);
                 pen.AddPoint(p.X, p.Y);
@@ -510,6 +509,7 @@ public sealed class EditorWindow : Window
             EditorTool.Ellipse => new EllipseAnnotation(),
             EditorTool.Rectangle => new RectangleAnnotation(),
             EditorTool.Line => new LineAnnotation(),
+            EditorTool.Highlighter => new HighlightBoxAnnotation(),
             EditorTool.Blur => new BlurAnnotation { BlockSize = BlockSize(_size) },
             EditorTool.Spotlight => new SpotlightAnnotation(),
             EditorTool.Crop => new CropAnnotation(),

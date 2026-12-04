@@ -18,6 +18,7 @@ namespace Cometsnap.Editor;
 [JsonDerivedType(typeof(LineAnnotation), "line")]
 [JsonDerivedType(typeof(PenAnnotation), "pen")]
 [JsonDerivedType(typeof(HighlighterAnnotation), "highlighter")]
+[JsonDerivedType(typeof(HighlightBoxAnnotation), "highlightbox")]
 [JsonDerivedType(typeof(StepAnnotation), "step")]
 [JsonDerivedType(typeof(CalloutAnnotation), "callout")]
 [JsonDerivedType(typeof(BlurAnnotation), "blur")]

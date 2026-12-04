@@ -141,6 +141,10 @@ enum AnnotationRenderer {
             ctx.setStrokeColor(color)
             ctx.setLineWidth(w)
             ctx.strokeEllipse(in: a.box)
+        case .highlightBox:
+            ctx.setBlendMode(.multiply)
+            ctx.setFillColor(a.color.withAlpha(0.45).cgColor)
+            ctx.fill(a.highlightArea)
         case .pen, .highlighter:
             guard let first = a.points.first else { return }
             if a.kind == .highlighter {

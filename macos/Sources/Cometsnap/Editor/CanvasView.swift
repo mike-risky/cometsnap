@@ -164,7 +164,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
                 if let last = d.points.last, hypot(last.x - p.x, last.y - p.y) >= 1.5 { d.points.append(Pt(p)) }
             case .arrow, .line:
                 d.points[1] = Pt(shift ? Angles.snap45(from: origin, to: p) : p)
-            case .rectangle, .ellipse:
+            case .rectangle, .ellipse, .highlightBox:
                 d.points[1] = Pt(shift ? Angles.square(from: origin, to: p) : p)
             default:
                 d.points[1] = Pt(p)
@@ -188,7 +188,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         }
         guard let d = drawing else { return }
         drawing = nil
-        let size = d.bounds
+        let size = d.kind == .highlightBox ? d.box : d.bounds
         let tiny = size.width < 3 && size.height < 3
         if tiny && ![.pen, .highlighter].contains(d.kind) { return }
         pushUndo()
@@ -204,7 +204,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         case .rectangle: return .rectangle
         case .ellipse: return .ellipse
         case .callout: return .callout
-        case .highlighter: return .highlighter
+        case .highlighter: return .highlightBox
         case .pen: return .pen
         case .blur: return .blur
         case .spotlight: return .spotlight

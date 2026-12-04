@@ -131,6 +131,9 @@ public struct Pt: Codable, Equatable {
 
 public enum ShapeKind: String, Codable {
     case arrow, line, rectangle, ellipse, text, callout, highlighter, pen, step, blur, spotlight
+    /// The marker: a see-through box from the click to where the mouse is let go.
+    /// `highlighter` (a freehand stroke) stays so older documents still open.
+    case highlightBox = "highlightbox"
 }
 
 /// One editable shape. Coordinates are image pixels with the origin at the top-left.
@@ -160,6 +163,16 @@ public struct Annotation: Codable, Equatable, Identifiable {
 
     public var fontSize: Double { 14 + width * 3 }
 
+    /// The marker box as drawn: the dragged box, widened to the marker size where it is thinner,
+    /// so a thin drag along one line of text still leaves a band.
+    public var highlightArea: CGRect {
+        var r = box
+        let side = CGFloat(width * 5 + 6)
+        if r.width < side { r = r.insetBy(dx: (r.width - side) / 2, dy: 0) }
+        if r.height < side { r = r.insetBy(dx: 0, dy: (r.height - side) / 2) }
+        return r
+    }
+
     /// Rough bounds used for hit testing and selection outlines.
     public var bounds: CGRect {
         switch kind {
@@ -172,6 +185,8 @@ public struct Annotation: Codable, Equatable, Identifiable {
             return CGRect(x: start.x, y: start.y, width: max(20, Double(longest) * fontSize * 0.6), height: Double(lines) * fontSize * 1.3)
         case .callout:
             return box.union(CGRect(origin: start, size: .zero))
+        case .highlightBox:
+            return highlightArea
         default:
             var minX = Double.greatestFiniteMagnitude, minY = minX, maxX = -minX, maxY = -minX
             for p in points { minX = min(minX, p.x); minY = min(minY, p.y); maxX = max(maxX, p.x); maxY = max(maxY, p.y) }

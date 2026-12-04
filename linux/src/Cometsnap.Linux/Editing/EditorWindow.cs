@@ -438,7 +438,7 @@ public sealed class EditorWindow : Window
             EditorTool.Blur => new BlurAnnotation { X1 = p.X, Y1 = p.Y, X2 = p.X, Y2 = p.Y },
             EditorTool.Spotlight => new SpotlightAnnotation { X1 = p.X, Y1 = p.Y, X2 = p.X, Y2 = p.Y },
             EditorTool.Crop => new CropAnnotation { X1 = p.X, Y1 = p.Y, X2 = p.X, Y2 = p.Y },
-            EditorTool.Highlighter => new HighlighterAnnotation(),
+            EditorTool.Highlighter => new HighlightBoxAnnotation { X1 = p.X, Y1 = p.Y, X2 = p.X, Y2 = p.Y },
             EditorTool.Pen => new PenAnnotation(),
             EditorTool.Callout => new LineAnnotation { X1 = p.X, Y1 = p.Y, X2 = p.X, Y2 = p.Y }, // the tail, while dragging
             _ => null,
@@ -490,7 +490,7 @@ public sealed class EditorWindow : Window
                 var ang = Math.Round(Math.Atan2(vy, vx) / (Math.PI / 4)) * (Math.PI / 4);
                 line.X2 = line.X1 + Math.Cos(ang) * len; line.Y2 = line.Y1 + Math.Sin(ang) * len;
                 break;
-            case BoxAnnotation box: box.DragTo(p.X, p.Y, shift && box is RectangleAnnotation or EllipseAnnotation); break;
+            case BoxAnnotation box: box.DragTo(p.X, p.Y, shift && box is RectangleAnnotation or EllipseAnnotation or HighlightBoxAnnotation); break;
             case PenAnnotation pen: pen.AddPoint(p.X, p.Y); break;
         }
         _surface.InvalidateVisual();
