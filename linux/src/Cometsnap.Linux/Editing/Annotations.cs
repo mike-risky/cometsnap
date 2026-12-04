@@ -18,6 +18,7 @@ namespace Cometsnap.Linux.Editing;
 [JsonDerivedType(typeof(LineAnnotation), "line")]
 [JsonDerivedType(typeof(PenAnnotation), "pen")]
 [JsonDerivedType(typeof(HighlighterAnnotation), "highlighter")]
+[JsonDerivedType(typeof(HighlightBoxAnnotation), "highlightbox")]
 [JsonDerivedType(typeof(StepAnnotation), "step")]
 [JsonDerivedType(typeof(CalloutAnnotation), "callout")]
 [JsonDerivedType(typeof(BlurAnnotation), "blur")]
@@ -326,7 +327,10 @@ public class PenAnnotation : Annotation
     }
 }
 
-/// <summary>A wide see-through marker stroke.</summary>
+/// <summary>
+/// A wide see-through freehand marker stroke. The Marker tool now draws
+/// <see cref="HighlightBoxAnnotation"/>; this stays so older documents still open.
+/// </summary>
 public sealed class HighlighterAnnotation : PenAnnotation
 {
     protected override double StrokeWidth => Thickness * 4;
@@ -337,6 +341,38 @@ public sealed class HighlighterAnnotation : PenAnnotation
         // Opacity on the whole stroke, so overlapping parts of one stroke don't get darker.
         using (dc.PushOpacity(0.42))
             dc.DrawGeometry(null, new ImmutablePen(Brush, StrokeWidth, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), PathGeometry());
+    }
+}
+
+/// <summary>
+/// The marker: a see-through filled box from the click to where the mouse is let go. One drag can
+/// cover a single word, several lines or a whole page. A thin drag still leaves a band at least
+/// as tall (or wide) as the marker size, so sliding along one line of text marks it.
+/// </summary>
+public sealed class HighlightBoxAnnotation : BoxAnnotation
+{
+    private double MinSide => Thickness * 4;
+
+    /// <summary>The box as drawn: the dragged box, widened to the marker size where it is thinner.</summary>
+    [JsonIgnore]
+    public Rect Area
+    {
+        get
+        {
+            var r = Box;
+            var min = MinSide;
+            if (r.Width < min) r = new Rect(r.X - (min - r.Width) / 2, r.Y, min, r.Height);
+            if (r.Height < min) r = new Rect(r.X, r.Y - (min - r.Height) / 2, r.Width, min);
+            return r;
+        }
+    }
+
+    public override Rect Bounds => Area;
+
+    public override void Render(DrawingContext dc)
+    {
+        using (dc.PushOpacity(0.42))
+            dc.DrawRectangle(Brush, null, Area);
     }
 }
 

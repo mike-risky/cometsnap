@@ -10,10 +10,10 @@ Changes merged after the last release show up under "Latest build" first: they a
 ## Latest build
 
 ### Improved
-- **The marker highlights a box.** On Windows, the Marker (H) now paints a see-through box from where you click to
-  where you let go, instead of following the mouse freehand, so marks come out straight. One drag covers a word,
-  several lines or a whole page; a thin drag along a line of text still leaves a band as tall as the marker size.
-  Shift makes it a square. Freehand marks in older captures still open as before.
+- **The marker highlights a box.** The Marker (H) now paints a see-through box from where you click to where you
+  let go, instead of following the mouse freehand, so marks come out straight, on Windows, macOS and Linux. One drag
+  covers a word, several lines or a whole page; a thin drag along a line of text still leaves a band as tall as the
+  marker size. Shift makes it a square. Freehand marks in older captures still open as before.
 
 ## v1.7.1 — 1 December 2026
 
