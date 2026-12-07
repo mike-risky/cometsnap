@@ -1,5 +1,6 @@
 using System.IO;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -167,6 +168,7 @@ public sealed class CometApp : Application
                 Dispatcher.BeginInvoke(() => KeepSnippingToolOffPrintScreen());
         };
 
+        ListenForScreensWaking();
         ListenForOtherLaunches();
         var fromInstaller = !Paths.IsPortable && TakeInstallerChoices();
         ApplyStartWithWindows(userAsked: fromInstaller);
@@ -181,6 +183,47 @@ public sealed class CometApp : Application
             Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
                 Notify(Paths.IsPortable ? L.F("Cometsnap {0} is here", Version) : L.F("Cometsnap {0} is installed", Version),
                     L.T("It lives here in the tray. Press Print Screen to capture.")));
+    }
+
+    private uint _screensState = 1;
+
+    /// <summary>
+    /// After a break with the screens off, Windows has moved much of the idle app out of RAM, and the
+    /// first screenshot key could reach Snipping Tool before Cometsnap answered. The moment the screens
+    /// come back on (before any key is pressed), hook the key again, warm the capture window up and keep
+    /// the app in RAM. Waking from sleep and unlocking are already covered elsewhere.
+    /// </summary>
+    private void ListenForScreensWaking()
+    {
+        if (_host is null) return;
+        _host.AddHook(OnHostMessage);
+        if (Win32.ListenForScreensOnOff(_host.Handle) == IntPtr.Zero)
+            Log.Error("Could not listen for the screens turning on");
+        // Once things have settled after start, keep what the app uses in RAM.
+        var pinLater = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromSeconds(20) };
+        pinLater.Tick += (_, _) => { pinLater.Stop(); StayResident.Pin(); };
+        pinLater.Start();
+    }
+
+    private IntPtr OnHostMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == Win32.WM_POWERBROADCAST && wParam.ToInt32() == Win32.PBT_POWERSETTINGCHANGE && lParam != IntPtr.Zero)
+        {
+            var setting = Marshal.PtrToStructure<Win32.POWERBROADCAST_SETTING>(lParam);
+            if (setting.PowerSetting == Win32.GUID_CONSOLE_DISPLAY_STATE)
+            {
+                var was = _screensState;
+                _screensState = setting.Data;
+                if (setting.Data == 1 && was != 1)
+                {
+                    Log.Info("Screens on: hooking the screenshot key again and warming the capture up");
+                    _printScreen?.Rehook();
+                    Capture.WarmSoon();
+                    StayResident.Pin();
+                }
+            }
+        }
+        return IntPtr.Zero;
     }
 
     /// <summary>

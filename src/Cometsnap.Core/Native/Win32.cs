@@ -459,6 +459,57 @@ public static class Win32
         }
     }
 
+    private const uint QUOTA_LIMITS_HARDWS_MIN_ENABLE = 0x1;
+    private const uint QUOTA_LIMITS_HARDWS_MAX_DISABLE = 0x8;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetProcessWorkingSetSizeEx(IntPtr hProcess, IntPtr minimumWorkingSetSize,
+        IntPtr maximumWorkingSetSize, uint flags);
+
+    /// <summary>
+    /// Asks Windows to keep at least <paramref name="minBytes"/> of this process in RAM (a hard
+    /// minimum working set), so an idle spell can't page out what catches the screenshot key.
+    /// No upper limit is set. Returns false (with the Win32 error) when Windows refuses.
+    /// </summary>
+    public static bool KeepInRam(long minBytes, out int error)
+    {
+        error = 0;
+        var max = Math.Max(minBytes * 4, 1L << 30);
+        if (SetProcessWorkingSetSizeEx(GetCurrentProcess(), (IntPtr)minBytes, (IntPtr)max,
+                QUOTA_LIMITS_HARDWS_MIN_ENABLE | QUOTA_LIMITS_HARDWS_MAX_DISABLE))
+            return true;
+        error = Marshal.GetLastWin32Error();
+        return false;
+    }
+
+    // ------------------------------------------------------------------ screens on / off
+
+    public const int WM_POWERBROADCAST = 0x0218;
+    public const int PBT_POWERSETTINGCHANGE = 0x8013;
+    private const int DEVICE_NOTIFY_WINDOW_HANDLE = 0;
+
+    /// <summary>GUID_CONSOLE_DISPLAY_STATE: the screens went off (0), on (1) or dimmed (2).</summary>
+    public static readonly Guid GUID_CONSOLE_DISPLAY_STATE = new("6FE69556-704A-47A0-8F24-C28D936FDA47");
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POWERBROADCAST_SETTING
+    {
+        public Guid PowerSetting;
+        public uint DataLength;
+        public uint Data; // DWORD for the display state
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern IntPtr RegisterPowerSettingNotification(IntPtr hRecipient, ref Guid powerSettingGuid, int flags);
+
+    /// <summary>Sends WM_POWERBROADCAST to <paramref name="hwnd"/> whenever the screens turn on or off.</summary>
+    public static IntPtr ListenForScreensOnOff(IntPtr hwnd)
+    {
+        var guid = GUID_CONSOLE_DISPLAY_STATE;
+        return RegisterPowerSettingNotification(hwnd, ref guid, DEVICE_NOTIFY_WINDOW_HANDLE);
+    }
+
     public static int LOWORD(IntPtr value) => unchecked((short)(long)value);
     public static int HIWORD(IntPtr value) => unchecked((short)((long)value >> 16));
 }
