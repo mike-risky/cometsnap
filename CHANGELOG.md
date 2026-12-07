@@ -7,6 +7,15 @@ Downloads are on the [Releases page](https://github.com/mike-risky/cometsnap/rel
 Changes merged after the last release show up under "Latest build" first: they are already in the
 `nightly`, `macos-nightly` and `linux-nightly` builds and become part of the next numbered release.
 
+## Latest build (coming in the next release)
+
+### Fixed
+- **The first capture after a break covers both screens again.** On Windows with two screens, the first capture
+  after leaving the PC for a while could get stuck on one screen while the other went grey; the second capture
+  worked. Cometsnap now keeps the part that catches your screenshot key in memory, so Windows can't push it out
+  during a break and hand the key to Snipping Tool instead. It also gets ready again the moment your screens turn
+  back on, and if a screen wakes up a moment late, an open capture stretches over it as soon as it appears.
+
 ## v1.7.1 — 1 December 2026
 
 ### Fixed

@@ -103,6 +103,15 @@ public sealed class CaptureOverlay : Window
 
     public bool IsCapturing => _mode != Mode.Idle;
 
+    /// <summary>Open, and nothing pressed or selected yet: safe to take the capture again.</summary>
+    public bool CanRefit => _mode == Mode.Hover && !_pressSeen;
+
+    /// <summary>The virtual-screen area the open capture covers.</summary>
+    public PixelRect? ScreenBounds => _screen?.Bounds;
+
+    public bool PickingColor => _pickColor;
+    public bool ScrollHinted => _scrollHint;
+
     /// <summary>Whether turning the wheel with the button held may start a scrolling capture now.</summary>
     public Func<bool>? CanScroll { get; set; }
 

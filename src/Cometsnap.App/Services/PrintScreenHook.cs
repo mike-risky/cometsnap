@@ -84,6 +84,7 @@ public sealed class PrintScreenHook : IDisposable
                 if (msg.message is WM_REHOOK or WM_REFRESH)
                 {
                     Refresh(quiet: msg.message == WM_REFRESH);
+                    Exercise();
                     continue;
                 }
                 Win32.TranslateMessage(ref msg);
@@ -131,7 +132,8 @@ public sealed class PrintScreenHook : IDisposable
             Rehook();
     }
 
-    private void Rehook() => PostToHookThread(WM_REHOOK);
+    /// <summary>Hooks again from the hook's own thread (and runs its key path once, see <see cref="Exercise"/>).</summary>
+    public void Rehook() => PostToHookThread(WM_REHOOK);
 
     private void PostToHookThread(uint message)
     {
@@ -183,7 +185,44 @@ public sealed class PrintScreenHook : IDisposable
         _hook = IntPtr.Zero;
     }
 
-    private IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam)
+    private IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam) => Handle(nCode, wParam, lParam, real: true);
+
+    /// <summary>
+    /// After a break with no typing, Windows moves the code that answers a key press out of RAM.
+    /// The first screenshot key then has to wait for it to be read back from disk; if that takes
+    /// longer than Windows gives a low-level hook, Windows skips Cometsnap and hands the key to
+    /// Snipping Tool, whose selection is stuck on one screen. So every time the hook is refreshed
+    /// (every few seconds, on the hook's thread), run the same path once with a key nobody presses.
+    /// Recently used code is the last thing Windows takes out of RAM, and the process keeps a
+    /// minimum amount of RAM too (see <see cref="StayResident"/>).
+    /// </summary>
+    private void Exercise()
+    {
+        if (_down || _snipDown) return; // a real key is mid-press: leave its state alone
+        var info = new Win32.KBDLLHOOKSTRUCT { vkCode = Win32.VK_UNASSIGNED_E8, flags = Win32.LLKHF_INJECTED };
+        var buffer = Marshal.AllocHGlobal(Marshal.SizeOf<Win32.KBDLLHOOKSTRUCT>());
+        try
+        {
+            Marshal.StructureToPtr(info, buffer, false);
+            Handle(0, (IntPtr)Win32.WM_KEYUP, buffer, real: false);
+            HandleSnipShortcut(info, Win32.WM_KEYUP);
+            _ = Win32.IsKeyDown(Win32.VK_LWIN) | Win32.IsKeyDown(Win32.VK_RWIN) | Win32.IsKeyDown(Win32.VK_SHIFT)
+                | Win32.IsKeyDown(Win32.VK_CONTROL) | Win32.IsKeyDown(Win32.VK_MENU);
+            // The hand-off to the app's own thread, which a key press makes too.
+            _dispatcher.BeginInvoke(DispatcherPriority.Background, static () => { });
+        }
+        catch
+        {
+            // Only keeping things warm.
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    /// <param name="real">False for <see cref="Exercise"/>: never passes the made-up key on to other hooks.</param>
+    private IntPtr Handle(int nCode, IntPtr wParam, IntPtr lParam, bool real)
     {
         if (nCode >= 0)
         {
@@ -199,7 +238,7 @@ public sealed class PrintScreenHook : IDisposable
 
                 // Win+Print Screen stays Windows' own "save screenshot" shortcut.
                 if (Win32.IsKeyDown(Win32.VK_LWIN) || Win32.IsKeyDown(Win32.VK_RWIN))
-                    return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+                    return real ? Win32.CallNextHookEx(_hook, nCode, wParam, lParam) : IntPtr.Zero;
 
                 if (isDown && !_down)
                 {
@@ -227,7 +266,7 @@ public sealed class PrintScreenHook : IDisposable
                 return (IntPtr)1; // swallow it
             }
         }
-        return Win32.CallNextHookEx(_hook, nCode, wParam, lParam);
+        return real ? Win32.CallNextHookEx(_hook, nCode, wParam, lParam) : IntPtr.Zero;
     }
 
     private bool _snipDown;

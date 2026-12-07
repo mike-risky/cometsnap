@@ -61,6 +61,34 @@ public sealed class CaptureController
         _overlay.ColorPicked += (color, text) => (_colorToast ??= new ColorToast()).ShowFor(color, text);
         _overlay.Prewarm();
         StartKeepingWarm();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) =>
+            _app.Dispatcher.BeginInvoke(DispatcherPriority.Normal, RefitIfScreensChanged);
+    }
+
+    /// <summary>
+    /// After a break the screens wake up one by one, and for a moment Windows can report only the
+    /// main one. A capture opened in that moment covered that screen alone, and the selection was
+    /// stuck there. When the screen layout changes while the capture waits for its first press,
+    /// take it again over all the screens there are now.
+    /// </summary>
+    private void RefitIfScreensChanged()
+    {
+        if (!_overlay.IsCapturing || !_overlay.CanRefit || _overlay.ScreenBounds is not { } was) return;
+        var now = Monitors.VirtualScreen();
+        if (now == was || now.IsEmpty) return;
+        try
+        {
+            Log.Info($"Screens changed while the capture was open ({was} -> {now}): taking it again");
+            var pickColor = _overlay.PickingColor;
+            var screen = FrozenScreen.CaptureVirtualScreen();
+            var windows = pickColor ? Array.Empty<WindowInfo>() : WindowFinder.Snapshot(_pid);
+            _overlay.Begin(screen, windows, Monitors.All(), _app.Settings, _overlay.ScrollHinted, pickColor,
+                buttonHeldAtStart: Win32.IsPrimaryButtonDown());
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Taking the capture again after a screen change failed", ex);
+        }
     }
 
     // ------------------------------------------------------------------ keep warm
@@ -95,8 +123,11 @@ public sealed class CaptureController
         };
     }
 
-    /// <summary>System events arrive on their own thread: warm up on the UI thread a moment later.</summary>
-    private void WarmSoon() => _app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+    /// <summary>
+    /// Warms up a moment from now, on the UI thread (system events arrive on their own thread).
+    /// Also called when the screens turn back on after a break.
+    /// </summary>
+    public void WarmSoon() => _app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
     {
         var once = new DispatcherTimer(DispatcherPriority.Background, _app.Dispatcher) { Interval = TimeSpan.FromSeconds(3) };
         once.Tick += (_, _) => { once.Stop(); Warm(); };
@@ -113,6 +144,7 @@ public sealed class CaptureController
             WindowFinder.Snapshot(_pid);
             Monitors.All();
             _overlay.Rewarm();
+            Services.StayResident.Pin();
         }
         catch
         {
