@@ -160,6 +160,7 @@ public sealed class SettingsWindow : Window
             updateStatus.Text = result switch
             {
                 Services.UpdateService.Result.UpToDate => F("You have the latest version ({0}).", Services.UpdateService.Current),
+                Services.UpdateService.Result.OnItsWay => T("A new version is on its way. Check again in a few minutes."),
                 Services.UpdateService.Result.Unreachable => T("Could not reach GitHub. Try again later."),
                 _ => "",
             };

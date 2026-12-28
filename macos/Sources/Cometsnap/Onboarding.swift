@@ -628,6 +628,7 @@ final class SettingsWindow: NSWindow {
         updater.check(manual: true) { [weak self] result in
             switch result {
             case .upToDate: self?.updateStatus.stringValue = L.f("You have the latest version ({0}).", Updater.current.description)
+            case .onItsWay: self?.updateStatus.stringValue = L.t("A new version is on its way. Check again in a few minutes.")
             case .unreachable: self?.updateStatus.stringValue = L.t("Could not reach GitHub. Try again later.")
             case .offered: self?.updateStatus.stringValue = ""
             }

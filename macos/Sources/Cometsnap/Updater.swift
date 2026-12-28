@@ -7,7 +7,7 @@ import CryptoKit
 /// to drag into Applications, and quits so the new copy can take this one's place.
 /// Nothing is downloaded or opened without a click.
 final class Updater {
-    enum Result { case upToDate, offered, unreachable }
+    enum Result { case upToDate, onItsWay, offered, unreachable }
 
     private unowned let app: AppController
     private let prefsURL: URL
@@ -67,11 +67,14 @@ final class Updater {
                 return DispatchQueue.main.async { self.checking = false; done(.unreachable) }
             }
             let release = ReleaseInfo.parse(data)
-            // Until the release carries the Mac files (CI still uploading), it counts as not out yet.
-            guard ReleaseInfo.isOffered(release, current: Self.current, skipped: skipped, manual: manual), let release,
-                  release.asset("Cometsnap-macOS.dmg") != nil else {
+            guard ReleaseInfo.isOffered(release, current: Self.current, skipped: skipped, manual: manual), let release else {
                 Log.info("Update check: \(Self.current) is up to date")
                 return DispatchQueue.main.async { self.checking = false; done(.upToDate) }
+            }
+            // Published, but the Mac files are still being uploaded.
+            guard release.asset("Cometsnap-macOS.dmg") != nil else {
+                Log.info("Update check: \(release.version) is published, its file is not there yet")
+                return DispatchQueue.main.async { self.checking = false; done(.onItsWay) }
             }
             self.notes(for: release, language: language) { notes in
                 DispatchQueue.main.async {

@@ -1,4 +1,6 @@
 using System.IO;
+using System.Net;
+using System.Net.Http;
 using Cometsnap.Core.Updates;
 
 namespace Cometsnap.Core.Tests;
@@ -186,6 +188,30 @@ public class UpdateTests
         Assert.Equal(2, sums.Count);
         Assert.Equal("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", sums["cometsnap-setup-x64.exe"]);
         Assert.True(sums.ContainsKey("Cometsnap-x86_64.AppImage"));
+    }
+
+    private sealed class FakeGitHub : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(request.RequestUri!.ToString() == UpdateChecker.LatestApi
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(ReleaseJson) }
+                : new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
+
+    [Fact]
+    public async Task A_release_whose_file_is_still_uploading_is_on_its_way_not_up_to_date()
+    {
+        using var http = new HttpClient(new FakeGitHub());
+        var old = new UpdateChecker(V("1.3.1"), http);
+
+        var missing = await old.CheckAsync("en", manual: true, platformAsset: "Cometsnap-arm64.exe");
+        Assert.NotNull(missing);
+        Assert.False(missing.Ready);
+
+        var there = await old.CheckAsync("en", manual: true, platformAsset: "Cometsnap-Setup-x64.exe");
+        Assert.True(there!.Ready);
+
+        Assert.Null(await new UpdateChecker(V("1.4.0"), http).CheckAsync("en", manual: true, platformAsset: "Cometsnap-arm64.exe"));
     }
 
     private static string RepoRoot([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>

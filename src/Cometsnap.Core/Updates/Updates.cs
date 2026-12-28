@@ -89,6 +89,9 @@ public sealed record ReleaseInfo(string Tag, AppVersion Version, string PageUrl,
 /// <summary>"Cometsnap 1.4 is here": the release and what it brings, in the user's language.</summary>
 public sealed record UpdateOffer(ReleaseInfo Release, IReadOnlyList<string> Notes)
 {
+    /// <summary>False while the release is published but this platform's file is still being uploaded.</summary>
+    public bool Ready { get; init; } = true;
+
     public AppVersion Version => Release.Version;
 }
 
@@ -269,7 +272,7 @@ public sealed class UpdateChecker
     /// nightly or test build it offers the latest release so the card can be tried.
     /// </summary>
     /// <paramref name="platformAsset"/>: this platform's download; until the release carries it (CI still
-    /// uploading), the release counts as not out yet.
+    /// uploading), the offer comes back with <see cref="UpdateOffer.Ready"/> false and no notes.
     public async Task<UpdateOffer?> CheckAsync(string language, string skippedVersion = "", bool manual = false,
         string? platformAsset = null, CancellationToken ct = default)
     {
@@ -279,7 +282,8 @@ public sealed class UpdateChecker
         response.EnsureSuccessStatusCode(); // GitHub can't be reached: the caller says so (or stays quiet)
         var release = ReleaseInfo.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
         if (!IsOffered(release, Current, skippedVersion, manual)) return null;
-        if (platformAsset is not null && release!.Asset(platformAsset) is null) return null;
+        if (platformAsset is not null && release!.Asset(platformAsset) is null)
+            return new UpdateOffer(release!, Array.Empty<string>()) { Ready = false };
         var notes = await NotesAsync(release!, language, ct).ConfigureAwait(false);
         return new UpdateOffer(release!, notes);
     }

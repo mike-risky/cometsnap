@@ -90,7 +90,7 @@ public sealed class UpdateService
         Prefs.Save(_prefsPath);
     }
 
-    public enum Result { UpToDate, Offered, Unreachable }
+    public enum Result { UpToDate, OnItsWay, Offered, Unreachable }
 
     /// <summary>Asks GitHub; shows the card when there is a newer version. Settings' "Check now" passes manual.</summary>
     public async Task<Result> CheckAsync(bool manual)
@@ -107,6 +107,11 @@ public sealed class UpdateService
             {
                 Log.Info($"Update check: {Current} is up to date");
                 return Result.UpToDate;
+            }
+            if (!offer.Ready)
+            {
+                Log.Info($"Update check: {offer.Version} is published, its file is not there yet");
+                return Result.OnItsWay;
             }
             Log.Info($"Update check: {offer.Version} is out ({offer.Notes.Count} notes)");
             ShowCard(offer);
