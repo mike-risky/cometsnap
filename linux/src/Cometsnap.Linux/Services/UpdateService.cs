@@ -25,7 +25,7 @@ public sealed class UpdateService
 
     public UpdatePrefs Prefs { get; }
 
-    public enum Result { UpToDate, Offered, Unreachable }
+    public enum Result { UpToDate, OnItsWay, Offered, Unreachable }
 
     public UpdateService(CometApp app)
     {
@@ -74,6 +74,11 @@ public sealed class UpdateService
             {
                 Log.Info($"Update check: {Current} is up to date");
                 return Result.UpToDate;
+            }
+            if (!offer.Ready)
+            {
+                Log.Info($"Update check: {offer.Version} is published, its file is not there yet");
+                return Result.OnItsWay;
             }
             Log.Info($"Update check: {offer.Version} is out ({offer.Notes.Count} notes)");
             Dispatcher.UIThread.Post(() => ShowCard(offer));

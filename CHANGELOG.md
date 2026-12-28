@@ -7,6 +7,12 @@ Downloads are on the [Releases page](https://github.com/mike-risky/cometsnap/rel
 Changes merged after the last release show up under "Latest build" first: they are already in the
 `nightly`, `macos-nightly` and `linux-nightly` builds and become part of the next numbered release.
 
+## Latest build (coming in the next release)
+
+### Fixed
+- **"Check now" no longer says you're up to date too early.** Right after a release, while its files are still being
+  uploaded, Cometsnap now tells you a new version is on its way.
+
 ## v1.8.0 — 28 December 2026
 
 ### Changed

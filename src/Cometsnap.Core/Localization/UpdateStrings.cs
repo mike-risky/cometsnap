@@ -41,6 +41,7 @@ internal static class UpdateStrings
         ["Check now"] = "Vérifier maintenant",
         ["Checking…"] = "Vérification…",
         ["You have the latest version ({0})."] = "Vous avez la dernière version ({0}).",
+        ["A new version is on its way. Check again in a few minutes."] = "Une nouvelle version arrive. Revérifiez dans quelques minutes.",
         ["Could not reach GitHub. Try again later."] = "Impossible de joindre GitHub. Réessayez plus tard.",
     };
 
@@ -67,6 +68,7 @@ internal static class UpdateStrings
         ["Check now"] = "Jetzt prüfen",
         ["Checking…"] = "Wird geprüft…",
         ["You have the latest version ({0})."] = "Sie haben die neueste Version ({0}).",
+        ["A new version is on its way. Check again in a few minutes."] = "Eine neue Version ist unterwegs. Prüfen Sie in ein paar Minuten noch einmal.",
         ["Could not reach GitHub. Try again later."] = "GitHub ist nicht erreichbar. Versuchen Sie es später noch einmal.",
     };
 
@@ -93,6 +95,7 @@ internal static class UpdateStrings
         ["Check now"] = "Controlla ora",
         ["Checking…"] = "Controllo in corso…",
         ["You have the latest version ({0})."] = "Hai l’ultima versione ({0}).",
+        ["A new version is on its way. Check again in a few minutes."] = "Una nuova versione è in arrivo. Ricontrolla tra qualche minuto.",
         ["Could not reach GitHub. Try again later."] = "Impossibile raggiungere GitHub. Riprova più tardi.",
     };
 
@@ -119,6 +122,7 @@ internal static class UpdateStrings
         ["Check now"] = "Comprobar ahora",
         ["Checking…"] = "Comprobando…",
         ["You have the latest version ({0})."] = "Tienes la última versión ({0}).",
+        ["A new version is on its way. Check again in a few minutes."] = "Hay una nueva versión en camino. Vuelve a comprobarlo en unos minutos.",
         ["Could not reach GitHub. Try again later."] = "No se pudo conectar con GitHub. Inténtalo más tarde.",
     };
 
@@ -145,6 +149,7 @@ internal static class UpdateStrings
         ["Check now"] = "Verificar agora",
         ["Checking…"] = "Verificando…",
         ["You have the latest version ({0})."] = "Você tem a versão mais recente ({0}).",
+        ["A new version is on its way. Check again in a few minutes."] = "Uma nova versão está a caminho. Verifique de novo em alguns minutos.",
         ["Could not reach GitHub. Try again later."] = "Não foi possível acessar o GitHub. Tente de novo mais tarde.",
     };
 
@@ -171,6 +176,7 @@ internal static class UpdateStrings
         ["Check now"] = "立即检查",
         ["Checking…"] = "正在检查…",
         ["You have the latest version ({0})."] = "你用的已是最新版本（{0}）。",
+        ["A new version is on its way. Check again in a few minutes."] = "新版本即将到来，请过几分钟再检查。",
         ["Could not reach GitHub. Try again later."] = "无法连接 GitHub，请稍后再试。",
     };
 
@@ -197,6 +203,7 @@ internal static class UpdateStrings
         ["Check now"] = "अभी देखें",
         ["Checking…"] = "देख रहे हैं…",
         ["You have the latest version ({0})."] = "आपके पास सबसे नया वर्ज़न है ({0})।",
+        ["A new version is on its way. Check again in a few minutes."] = "नया वर्ज़न आ रहा है। कुछ मिनट बाद फिर जाँचें।",
         ["Could not reach GitHub. Try again later."] = "GitHub तक नहीं पहुँच सके। बाद में फिर कोशिश करें।",
     };
 }

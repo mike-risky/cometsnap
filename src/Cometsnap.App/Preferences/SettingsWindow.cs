@@ -244,6 +244,7 @@ public sealed class SettingsWindow : Window
             status.Text = result switch
             {
                 Cometsnap.App.Updates.UpdateService.Result.UpToDate => L.F("You have the latest version ({0}).", CometApp.Version),
+                Cometsnap.App.Updates.UpdateService.Result.OnItsWay => L.T("A new version is on its way. Check again in a few minutes."),
                 Cometsnap.App.Updates.UpdateService.Result.Unreachable => L.T("Could not reach GitHub. Try again later."),
                 _ => "",
             };
