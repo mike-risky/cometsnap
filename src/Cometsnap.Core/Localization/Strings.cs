@@ -240,7 +240,7 @@ internal static class Strings
         ["Click to play"] = "Cliquez pour lire",
         ["Click to edit"] = "Cliquez pour éditer",
         ["A free, fun and snappy screenshot tool for Windows."] = "Un outil de capture d’écran gratuit, fun et rapide comme une comète, pour Windows.",
-        ["Open source (MIT)."] = "Open source (MIT).",
+        ["Open source (GPL v3)."] = "Open source (GPL v3).",
         ["Open source parts it uses are credited in THIRD-PARTY-NOTICES.txt."] = "Les composants open source qu’il utilise sont crédités dans THIRD-PARTY-NOTICES.txt.",
         // Trimmer
         ["1 part cut out"] = "1 passage coupé",
@@ -806,7 +806,7 @@ internal static class Strings
         ["Click to play"] = "Klicken zum Abspielen",
         ["Click to edit"] = "Klicken zum Bearbeiten",
         ["A free, fun and snappy screenshot tool for Windows."] = "Ein kostenloses, flottes Screenshot-Tool mit Spaßfaktor für Windows.",
-        ["Open source (MIT)."] = "Open Source (MIT).",
+        ["Open source (GPL v3)."] = "Open Source (GPL v3).",
         ["Open source parts it uses are credited in THIRD-PARTY-NOTICES.txt."] = "Die verwendeten Open-Source-Bausteine werden in THIRD-PARTY-NOTICES.txt genannt.",
         // Trimmer
         ["1 part cut out"] = "1 Stück herausgeschnitten",
@@ -1372,7 +1372,7 @@ internal static class Strings
         ["Click to play"] = "Clicca per riprodurre",
         ["Click to edit"] = "Clicca per modificare",
         ["A free, fun and snappy screenshot tool for Windows."] = "Uno strumento di cattura gratuito, divertente e veloce come una cometa, per Windows.",
-        ["Open source (MIT)."] = "Open source (MIT).",
+        ["Open source (GPL v3)."] = "Open source (GPL v3).",
         ["Open source parts it uses are credited in THIRD-PARTY-NOTICES.txt."] = "I componenti open source che usa sono citati in THIRD-PARTY-NOTICES.txt.",
         // Trimmer
         ["1 part cut out"] = "1 parte tagliata",
@@ -1938,7 +1938,7 @@ internal static class Strings
         ["Click to play"] = "Clic para reproducir",
         ["Click to edit"] = "Clic para editar",
         ["A free, fun and snappy screenshot tool for Windows."] = "Una herramienta de capturas gratis, divertida y rapidísima para Windows.",
-        ["Open source (MIT)."] = "Código abierto (MIT).",
+        ["Open source (GPL v3)."] = "Código abierto (GPL v3).",
         ["Open source parts it uses are credited in THIRD-PARTY-NOTICES.txt."] = "Los componentes de código abierto que usa se mencionan en THIRD-PARTY-NOTICES.txt.",
         // Trimmer
         ["1 part cut out"] = "1 parte cortada",
@@ -2504,7 +2504,7 @@ internal static class Strings
         ["Click to play"] = "点击播放",
         ["Click to edit"] = "点击编辑",
         ["A free, fun and snappy screenshot tool for Windows."] = "一款免费、有趣又飞快的 Windows 截图工具。",
-        ["Open source (MIT)."] = "开源 (MIT)。",
+        ["Open source (GPL v3)."] = "开源 (GPL v3)。",
         ["Open source parts it uses are credited in THIRD-PARTY-NOTICES.txt."] = "所用开源组件的许可信息见 THIRD-PARTY-NOTICES.txt。",
         // Trimmer
         ["1 part cut out"] = "已剪掉 1 段",
@@ -3070,7 +3070,7 @@ internal static class Strings
         ["Click to play"] = "चलाने के लिए क्लिक करें",
         ["Click to edit"] = "एडिट के लिए क्लिक करें",
         ["A free, fun and snappy screenshot tool for Windows."] = "Windows के लिए एक मुफ़्त, मज़ेदार और फुर्तीला स्क्रीनशॉट टूल।",
-        ["Open source (MIT)."] = "ओपन सोर्स (MIT)।",
+        ["Open source (GPL v3)."] = "ओपन सोर्स (GPL v3)।",
         ["Open source parts it uses are credited in THIRD-PARTY-NOTICES.txt."] = "इसमें इस्तेमाल हुए ओपन सोर्स हिस्सों का श्रेय THIRD-PARTY-NOTICES.txt में दिया गया है।",
         // Trimmer
         ["1 part cut out"] = "1 हिस्सा काटा गया",
@@ -3636,7 +3636,7 @@ internal static class Strings
         ["Click to play"] = "Clique para reproduzir",
         ["Click to edit"] = "Clique para editar",
         ["A free, fun and snappy screenshot tool for Windows."] = "Uma ferramenta de captura de tela grátis, divertida e rapidinha para Windows.",
-        ["Open source (MIT)."] = "Código aberto (MIT).",
+        ["Open source (GPL v3)."] = "Código aberto (GPL v3).",
         ["Open source parts it uses are credited in THIRD-PARTY-NOTICES.txt."] = "Os componentes de código aberto que ele usa estão creditados em THIRD-PARTY-NOTICES.txt.",
         // Trimmer
         ["1 part cut out"] = "1 trecho cortado",

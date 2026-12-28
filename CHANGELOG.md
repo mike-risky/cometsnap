@@ -7,10 +7,19 @@ Downloads are on the [Releases page](https://github.com/mike-risky/cometsnap/rel
 Changes merged after the last release show up under "Latest build" first: they are already in the
 `nightly`, `macos-nightly` and `linux-nightly` builds and become part of the next numbered release.
 
-## Latest build (coming in the next release)
+## v1.8.0 — 28 December 2026
+
+### Changed
+- **Cometsnap is now under the GNU GPL v3** instead of MIT, on Windows, Mac and Linux. It stays free and open source.
+  The Windows capture now builds on code from [ShareX](https://github.com/ShareX/ShareX), which uses the same license.
 
 ### Fixed
-- **The first capture after a break covers both screens again.** On Windows with two screens, the first capture
+- **A sturdier capture (Windows).** Every capture opens in a brand-new window instead of one kept since the app
+  started, nothing can move or shrink it while you select, and a pointer locked to one screen by another app is freed
+  even when it is stuck at the edge. A slow app can't hold the capture up anymore.
+- **No more freeze after a capture (Windows)** when another app is busy with the clipboard: copying now happens in the
+  background.
+- **Ready for the first capture after a break.** On Windows with two screens, the first capture
   after leaving the PC for a while could get stuck on one screen while the other went grey; the second capture
   worked. Cometsnap now keeps the part that catches your screenshot key in memory, so Windows can't push it out
   during a break and hand the key to Snipping Tool instead. It also gets ready again the moment your screens turn

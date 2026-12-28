@@ -14,7 +14,7 @@
     <Company>Michael Solioz</Company>
     <Copyright>Copyright (c) 2026 Michael Solioz</Copyright>
     <Description>A free, fun and snappy screenshot tool for Windows.</Description>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/mike-risky/cometsnap</RepositoryUrl>
   </PropertyGroup>
 

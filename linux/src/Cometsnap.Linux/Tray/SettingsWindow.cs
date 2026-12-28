@@ -173,7 +173,7 @@ public sealed class SettingsWindow : Window
         panel.Children.Add(buttons);
         panel.Children.Add(new TextBlock
         {
-            Text = $"Cometsnap {typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3)} · {DesktopSession.Describe()} · " + T("MIT license"),
+            Text = $"Cometsnap {typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3)} · {DesktopSession.Describe()} · " + T("GPL v3 license"),
             Foreground = SpaceTheme.DustBrush, FontSize = 11, Margin = new Thickness(0, 14, 0, 0), TextWrapping = TextWrapping.Wrap,
         });
 

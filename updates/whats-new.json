@@ -1,6 +1,48 @@
 {
   "//": "Short lines for the in-app 'Cometsnap X is here' card, in all 8 languages, newest first. 'latest' is what the next release adds: rename it to the version number (e.g. \"1.4.0\") when you tag the release, together with CHANGELOG.md, and start a new empty 'latest'. At most 2 or 3 short lines per version.",
   "latest": {},
+  "1.8.0": {
+    "en": [
+      "A sturdier Windows capture, built on code from ShareX: a new window for every capture, and copying never holds the app up.",
+      "The screenshot key stays ready after a break, and an open capture stretches over a screen that wakes up late.",
+      "Cometsnap is now under the GNU GPL v3. Still free and open source."
+    ],
+    "fr": [
+      "Une capture Windows plus solide, basée sur du code de ShareX : une nouvelle fenêtre à chaque capture, et la copie ne bloque plus l’app.",
+      "La touche de capture reste prête après une pause, et une capture ouverte s’étend sur un écran qui se réveille en retard.",
+      "Cometsnap est désormais sous GNU GPL v3. Toujours gratuit et open source."
+    ],
+    "de": [
+      "Eine robustere Windows-Aufnahme, aufgebaut auf Code von ShareX: ein neues Fenster für jede Aufnahme, und das Kopieren hält die App nicht mehr auf.",
+      "Die Screenshot-Taste bleibt nach einer Pause bereit, und eine offene Aufnahme dehnt sich auf einen Bildschirm aus, der spät aufwacht.",
+      "Cometsnap steht jetzt unter der GNU GPL v3. Weiterhin kostenlos und Open Source."
+    ],
+    "it": [
+      "Una cattura Windows più solida, basata su codice di ShareX: una finestra nuova per ogni cattura, e la copia non blocca più l’app.",
+      "Il tasto di cattura resta pronto dopo una pausa, e una cattura aperta si estende su uno schermo che si riattiva in ritardo.",
+      "Cometsnap è ora con licenza GNU GPL v3. Sempre gratis e open source."
+    ],
+    "es": [
+      "Una captura más sólida en Windows, basada en código de ShareX: una ventana nueva en cada captura, y copiar ya no frena la app.",
+      "La tecla de captura sigue lista tras una pausa, y una captura abierta se extiende a una pantalla que se despierta tarde.",
+      "Cometsnap tiene ahora licencia GNU GPL v3. Sigue siendo gratis y de código abierto."
+    ],
+    "pt": [
+      "Uma captura mais robusta no Windows, baseada em código do ShareX: uma janela nova a cada captura, e copiar não segura mais o app.",
+      "A tecla de captura continua pronta depois de uma pausa, e uma captura aberta se estende a uma tela que acorda atrasada.",
+      "O Cometsnap agora usa a GNU GPL v3. Continua grátis e de código aberto."
+    ],
+    "zh": [
+      "更稳固的 Windows 截图，基于 ShareX 的代码：每次截图都使用全新窗口，复制也不再拖住应用。",
+      "离开一段时间后截图键依然就绪，已打开的截图会延伸到较晚唤醒的屏幕。",
+      "Cometsnap 现采用 GNU GPL v3 许可证，依然免费开源。"
+    ],
+    "hi": [
+      "ShareX के कोड पर बना ज़्यादा मज़बूत Windows कैप्चर: हर कैप्चर के लिए नई विंडो, और कॉपी करना ऐप को नहीं रोकता।",
+      "ब्रेक के बाद भी स्क्रीनशॉट कुंजी तैयार रहती है, और खुला कैप्चर देर से जागने वाली स्क्रीन तक फैल जाता है।",
+      "Cometsnap अब GNU GPL v3 के तहत है। हमेशा की तरह मुफ़्त और ओपन सोर्स।"
+    ]
+  },
   "1.7.1": {
     "en": [
       "Print Screen stays Cometsnap's, even after Snipping Tool is reinstalled or updated.",

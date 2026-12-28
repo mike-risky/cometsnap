@@ -15,6 +15,7 @@ public static class WindowFinder
     private static readonly HashSet<string> IgnoredClasses = new(StringComparer.Ordinal)
     {
         "Progman", "WorkerW", "Shell_InputSwitchTopLevelWindow", "Windows.UI.Core.CoreWindow",
+        "CEF-OSC-WIDGET", // NVIDIA overlay
     };
 
     /// <summary>Visible windows, topmost first. Windows of <paramref name="ownProcessId"/> are skipped.</summary>
@@ -38,6 +39,8 @@ public static class WindowFinder
 
                 var exStyle = Win32.GetWindowLong(hwnd, Win32.GWL_EXSTYLE);
                 if ((exStyle & Win32.WS_EX_TRANSPARENT) != 0) return true;
+                // As in ShareX: helper overlays (tool windows that never activate) are never what you mean to capture.
+                if ((exStyle & Win32.WS_EX_TOOLWINDOW) != 0 && (exStyle & Win32.WS_EX_NOACTIVATE) != 0) return true;
 
                 var len = Win32.GetClassName(hwnd, classBuf, classBuf.Length);
                 var cls = new string(classBuf, 0, Math.Max(0, len));
