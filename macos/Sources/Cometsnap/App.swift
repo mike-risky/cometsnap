@@ -478,7 +478,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     func showAbout() {
         hidePanels()
         NSApp.activate()
-        let credits = NSAttributedString(string: L.t("Free, fun and snappy screenshots and recordings.") + "\n" + L.t("MIT licensed") + " · github.com/mike-risky/cometsnap",
+        let credits = NSAttributedString(string: L.t("Free, fun and snappy screenshots and recordings.") + "\n" + L.t("GPL v3 licensed") + " · github.com/mike-risky/cometsnap",
                                          attributes: [.font: Theme.ui(11), .foregroundColor: NSColor.secondaryLabelColor])
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits, .applicationIcon: Theme.logo])
     }

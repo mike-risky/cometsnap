@@ -13,13 +13,18 @@ using Cometsnap.Core.Native;
 using Cometsnap.Core.Settings;
 using Cometsnap.Editor;
 using Cometsnap.Core.Localization;
+using Cometsnap.Core.Diagnostics;
+using Cometsnap.Core.ShareX;
+using System.Runtime.InteropServices;
+using System.Windows.Threading;
 
 namespace Cometsnap.App.Capture;
 
 /// <summary>
 /// The heart of Cometsnap: a full virtual-screen window showing the frozen screen.
 /// Hover detects windows, click grabs one, drag draws a free region (edges snap to windows),
-/// the loupe gives pixel precision. Created once at startup and re-used, so it opens instantly.
+/// the loupe gives pixel precision. As in ShareX, every capture gets a new window (made ready ahead of
+/// time by <see cref="CaptureController"/>), so nothing from before a break or a screen change lingers.
 ///
 /// Everything inside works in physical pixels: the root canvas is scaled by 1/DPI, so one
 /// unit = one screen pixel on every monitor, whatever the scaling.
@@ -86,11 +91,16 @@ public sealed class CaptureOverlay : Window
     private int _framesUntilVisible;
     private bool _pressSeen;         // a button press reached us (or was picked up early) this session
     private bool _buttonWasUp;       // the button has been up since the capture started
-    private bool _warming;
+    private bool _cloaked;
+    private long _openedAt;
+    private readonly DispatcherTimer _watch;
 
     /// <summary>Raised with the captured image and its virtual-screen rectangle.</summary>
     public event Action<BitmapSource, PixelRect>? Confirmed;
     public event Action? Cancelled;
+
+    /// <summary>Raised whenever a capture is over, however it ended.</summary>
+    public event Action? Ended;
 
     /// <summary>Raised with the (annotated) capture when the user picks "Save as…".</summary>
     public event Action<BitmapSource>? SaveRequested;
@@ -194,6 +204,9 @@ public sealed class CaptureOverlay : Window
         MouseWheel += OnMouseWheel;
         KeyDown += OnKeyDown;
         KeyUp += OnKeyUp;
+
+        _watch = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(50) };
+        _watch.Tick += (_, _) => Watch();
     }
 
     /// <summary>Creates the native window and runs WPF's first layout/render once, off-screen and cloaked.</summary>
@@ -201,8 +214,11 @@ public sealed class CaptureOverlay : Window
     {
         _hwnd = new WindowInteropHelper(this).EnsureHandle();
         HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
+        // We span every monitor and draw in physical pixels ourselves: ignore DPI-driven resizing,
+        // otherwise Windows would shrink/grow the overlay between monitors.
+        ShareXOverlayWindow.KeepScaleFixed(_hwnd);
         SetDwm(Win32.DWMWA_TRANSITIONS_FORCEDISABLED, 1);
-        SetDwm(Win32.DWMWA_CLOAK, 1);
+        Cloak(true);
         Show();
         Hide();
     }
@@ -214,7 +230,6 @@ public sealed class CaptureOverlay : Window
     public void Begin(FrozenScreen screen, IReadOnlyList<WindowInfo> windows, IReadOnlyList<PixelRect> monitors, AppSettings settings, bool scrollHint = false, bool pickColor = false, bool buttonHeldAtStart = false)
     {
         if (_hwnd == IntPtr.Zero) Prewarm();
-        CancelWarm();
         _pressSeen = false;
         _buttonWasUp = !buttonHeldAtStart;
         _scrollHint = scrollHint;
@@ -230,6 +245,7 @@ public sealed class CaptureOverlay : Window
             .ToList();
         _monitors = monitors.Select(screen.ToLocal).ToList();
         _snapper = new EdgeSnapper(_windows.Select(w => w.Bounds).Concat(_monitors), SnapDistance);
+        _windowsPending = false;
         _detectWindows = settings.WindowDetection && !pickColor;
         _instant = settings.InstantCapture;
         _loupeCorner = settings.LoupeCorner;
@@ -252,7 +268,7 @@ public sealed class CaptureOverlay : Window
 
         // Show cloaked, place over the whole virtual screen, and uncloak once WPF has rendered
         // the new frame: no flash of an old screenshot, no window animation.
-        SetDwm(Win32.DWMWA_CLOAK, 1);
+        Cloak(true);
         Show();
         Win32.SetWindowPos(_hwnd, Win32.HWND_TOPMOST, screen.Bounds.X, screen.Bounds.Y,
             screen.Bounds.Width, screen.Bounds.Height, Win32.SWP_SHOWWINDOW);
@@ -272,11 +288,14 @@ public sealed class CaptureOverlay : Window
         UpdateHover();
         Refresh();
 
-        Activate();
-        Win32.SetForegroundWindow(_hwnd);
+        TakeForeground();
         Keyboard.Focus(this);
         FreeCursor();
         CatchEarlyPress();
+        if (ShareXOverlayWindow.EnsureWindowPosition(_hwnd, screen.Bounds))
+            Log.Info($"The overlay had not covered {screen.Bounds}: put it back");
+        _openedAt = Environment.TickCount64;
+        _watch.Start();
 
         _framesUntilVisible = 2;
         CompositionTarget.Rendering -= OnRendering;
@@ -285,15 +304,72 @@ public sealed class CaptureOverlay : Window
 
     private void OnRendering(object? sender, EventArgs e)
     {
-        if (_warming)
-        {
-            FinishWarm();
-            return;
-        }
         CatchEarlyPress();
         if (--_framesUntilVisible > 0) return;
         CompositionTarget.Rendering -= OnRendering;
-        if (_mode != Mode.Idle) SetDwm(Win32.DWMWA_CLOAK, 0);
+        if (_mode != Mode.Idle) Cloak(false);
+    }
+
+    private void Cloak(bool on)
+    {
+        _cloaked = on;
+        SetDwm(Win32.DWMWA_CLOAK, on ? 1 : 0);
+    }
+
+    /// <summary>
+    /// Runs 20 times a second while a capture is open. Mouse moves alone are not enough: a pointer
+    /// confined to one screen stops moving at its edge, so nothing would ever free it.
+    /// </summary>
+    private void Watch()
+    {
+        if (_mode == Mode.Idle)
+        {
+            _watch.Stop();
+            return;
+        }
+        FreeCursor();
+        CatchEarlyPress();
+        // Drawing can stall just after the screens wake. Never stay open but invisible.
+        if (_cloaked && Environment.TickCount64 - _openedAt > 250)
+        {
+            Log.Info("The overlay was slow to draw: showing it anyway");
+            CompositionTarget.Rendering -= OnRendering;
+            Cloak(false);
+        }
+    }
+
+    /// <summary>
+    /// Windows only lets an app come to the front when it got the last input. A key caught by the
+    /// keyboard hook doesn't count, so when Windows refuses, tap a key nobody uses and ask again.
+    /// Without the front, Esc and the arrows go to the app below, which may also confine the pointer.
+    /// </summary>
+    private void TakeForeground()
+    {
+        Activate();
+        if (Win32.SetForegroundWindow(_hwnd) && Win32.GetForegroundWindow() == _hwnd) return;
+        Win32.keybd_event(Win32.VK_UNASSIGNED_E8, 0, 0, UIntPtr.Zero);
+        Win32.keybd_event(Win32.VK_UNASSIGNED_E8, 0, Win32.KEYEVENTF_KEYUP, UIntPtr.Zero);
+        Win32.SetForegroundWindow(_hwnd);
+    }
+
+    private bool _windowsPending;
+
+    /// <summary>The window list was not ready when the capture opened; <see cref="SetWindows"/> brings it.</summary>
+    public void ExpectWindows() => _windowsPending = IsCapturing;
+
+    /// <summary>Takes a window list that arrived after the capture opened (some app was slow to answer).</summary>
+    public void SetWindows(IReadOnlyList<WindowInfo> windows)
+    {
+        if (!_windowsPending || _screen is not { } screen) return;
+        _windowsPending = false;
+        _windows = windows
+            .Select(w => w with { Bounds = screen.ToLocal(w.Bounds).Intersect(_full) })
+            .Where(w => !w.Bounds.IsEmpty)
+            .ToList();
+        _snapper = new EdgeSnapper(_windows.Select(w => w.Bounds).Concat(_monitors), SnapDistance);
+        if (_mode != Mode.Hover) return;
+        UpdateHover();
+        Refresh();
     }
 
     /// <summary>
@@ -342,52 +418,29 @@ public sealed class CaptureOverlay : Window
         Refresh();
     }
 
-    /// <summary>
-    /// Runs the overlay's show/render path once more, off-screen and cloaked, without taking the
-    /// focus, so it is back in memory before the next capture. Called after a quiet spell and
-    /// when the PC wakes or unlocks.
-    /// </summary>
-    public void Rewarm()
-    {
-        if (_mode != Mode.Idle || _warming || _hwnd == IntPtr.Zero) return;
-        _warming = true;
-        SetDwm(Win32.DWMWA_CLOAK, 1);
-        // Off every screen (so it can never catch a click), keeping its size so the next capture
-        // only has to move it.
-        Win32.SetWindowPos(_hwnd, IntPtr.Zero, -32000, -32000, 0, 0, Win32.SWP_NOACTIVATE | Win32.SWP_NOZORDER | Win32.SWP_NOSIZE);
-        ShowActivated = false;
-        Show();
-        ShowActivated = true;
-        CompositionTarget.Rendering -= OnRendering;
-        CompositionTarget.Rendering += OnRendering; // one rendered frame, then hide again
-    }
-
-    private void FinishWarm()
-    {
-        CompositionTarget.Rendering -= OnRendering;
-        _warming = false;
-        if (_mode == Mode.Idle) Hide();
-    }
-
-    private void CancelWarm()
-    {
-        if (!_warming) return;
-        CompositionTarget.Rendering -= OnRendering;
-        _warming = false;
-    }
-
     private void End()
     {
         CompositionTarget.Rendering -= OnRendering;
         _mode = Mode.Idle;
+        _watch.Stop();
         RemoveTextBox();
-        SetDwm(Win32.DWMWA_CLOAK, 1);
+        Cloak(true);
         if (IsMouseCaptured) ReleaseMouseCapture();
         Hide();
         _image.Source = null;
         _loupe.Release();
         _screen = null;
         _windows = Array.Empty<WindowInfo>();
+        Ended?.Invoke();
+    }
+
+    /// <summary>Alt+F4 during a capture cancels it; only <see cref="CaptureController"/> closes the window.</summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_mode == Mode.Idle) return;
+        e.Cancel = true;
+        Dispatcher.BeginInvoke(Cancel);
     }
 
     public void Cancel()
@@ -1121,13 +1174,14 @@ public sealed class CaptureOverlay : Window
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == Win32.WM_DPICHANGED)
+        // While a capture is open nothing may move or shrink the overlay. Windows does that on its own
+        // when a screen wakes up or its resolution changes.
+        if (msg == Win32.WM_WINDOWPOSCHANGING && _mode != Mode.Idle && _screen is { } s)
         {
-            // We span every monitor and draw in physical pixels ourselves: ignore DPI-driven
-            // resizing, otherwise Windows would shrink/grow the overlay between monitors.
-            handled = true;
-            if (_screen is { } s)
-                Win32.SetWindowPos(_hwnd, Win32.HWND_TOPMOST, s.Bounds.X, s.Bounds.Y, s.Bounds.Width, s.Bounds.Height, Win32.SWP_NOACTIVATE);
+            var pos = Marshal.PtrToStructure<Win32.WINDOWPOS>(lParam);
+            if ((pos.flags & Win32.SWP_NOMOVE) == 0) (pos.x, pos.y) = (s.Bounds.X, s.Bounds.Y);
+            if ((pos.flags & Win32.SWP_NOSIZE) == 0) (pos.cx, pos.cy) = (s.Bounds.Width, s.Bounds.Height);
+            Marshal.StructureToPtr(pos, lParam, false);
         }
         return IntPtr.Zero;
     }

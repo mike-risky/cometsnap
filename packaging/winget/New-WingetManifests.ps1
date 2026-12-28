@@ -74,7 +74,7 @@ PrivacyUrl: https://github.com/mike-risky/cometsnap/blob/main/PRIVACY.md
 Author: Michael Solioz
 PackageName: Cometsnap
 PackageUrl: https://cometsnap.com
-License: MIT
+License: GPL-3.0-or-later
 LicenseUrl: https://github.com/mike-risky/cometsnap/blob/main/LICENSE
 Copyright: Copyright (c) 2026 Michael Solioz
 ShortDescription: A free, fun and snappy screenshot and screen recording tool.

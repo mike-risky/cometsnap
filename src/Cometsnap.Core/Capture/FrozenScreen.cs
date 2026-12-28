@@ -1,9 +1,9 @@
-using System.Runtime.InteropServices;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Cometsnap.Core.Geometry;
-using Cometsnap.Core.Native;
+using Cometsnap.Core.ShareX;
 
 namespace Cometsnap.Core.Capture;
 
@@ -36,35 +36,18 @@ public sealed class FrozenScreen
     {
         if (area.IsEmpty) throw new ArgumentException("Empty capture area", nameof(area));
 
-        var screenDc = Win32.GetDC(IntPtr.Zero);
-        var memDc = Win32.CreateCompatibleDC(screenDc);
-        var header = new Win32.BITMAPINFOHEADER
-        {
-            biSize = (uint)Marshal.SizeOf<Win32.BITMAPINFOHEADER>(),
-            biWidth = area.Width,
-            biHeight = -area.Height, // top-down
-            biPlanes = 1,
-            biBitCount = 32,
-        };
-        var dib = Win32.CreateDIBSection(screenDc, ref header, 0, out var bits, IntPtr.Zero, 0);
+        byte[] pixels;
         try
         {
-            if (dib == IntPtr.Zero) throw new InvalidOperationException("CreateDIBSection failed");
-            var old = Win32.SelectObject(memDc, dib);
-            Win32.BitBlt(memDc, 0, 0, area.Width, area.Height, screenDc, area.X, area.Y, Win32.SRCCOPY | Win32.CAPTUREBLT);
-            Win32.SelectObject(memDc, old);
-
-            var stride = area.Width * 4;
-            var pixels = GC.AllocateUninitializedArray<byte>(stride * area.Height);
-            Marshal.Copy(bits, pixels, 0, pixels.Length);
-            return new FrozenScreen(area, stride, pixels);
+            pixels = ShareXScreenCapture.Capture(area);
         }
-        finally
+        catch (Win32Exception)
         {
-            if (dib != IntPtr.Zero) Win32.DeleteObject(dib);
-            Win32.DeleteDC(memDc);
-            Win32.ReleaseDC(IntPtr.Zero, screenDc);
+            // Windows can refuse for a moment right after a wake or an unlock: one more try.
+            Thread.Sleep(50);
+            pixels = ShareXScreenCapture.Capture(area);
         }
+        return new FrozenScreen(area, area.Width * 4, pixels);
     }
 
     /// <summary>Color at a point in local image coordinates (0,0 = top-left of <see cref="Bounds"/>).</summary>

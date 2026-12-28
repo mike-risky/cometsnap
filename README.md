@@ -261,7 +261,10 @@ by the user or the person installing or operating it. See [PRIVACY.md](PRIVACY.m
 
 ## License
 
-[MIT](LICENSE) © Michael Solioz
+[GNU GPL v3 or later](LICENSE) © 2026 Michael Solioz
+
+The Windows capture includes code from [ShareX](https://github.com/ShareX/ShareX), © 2007-2026 ShareX Team, also under the GPL.
+Versions up to 1.7.1 were released under the MIT License and stay available under it.
 
 Cometsnap is built with open source libraries and fonts that keep their own licenses. They are all credited,
 with their full license texts, in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which also ships with every download.

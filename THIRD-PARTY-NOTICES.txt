@@ -1,8 +1,11 @@
 Cometsnap: third-party notices
 ==============================================================================
 
-Cometsnap itself is released under the MIT License (see LICENSE.txt),
-Copyright (c) 2026 Michael Solioz.
+Cometsnap itself is free software under the GNU General Public License,
+version 3 or later (see LICENSE.txt), Copyright (c) 2026 Michael Solioz.
+It comes with NO WARRANTY. The source code of every version is at
+https://github.com/mike-risky/cometsnap
+Versions up to 1.7.1 were released under the MIT License.
 
 Cometsnap is built with the open source software listed below. Each part keeps
 its own license, and each license text is reproduced in full further down. The
@@ -24,6 +27,11 @@ All builds (Windows, macOS, Linux)
       https://github.com/Templarian/MaterialDesign
 
 Windows (Setup and portable Cometsnap.exe)
+  - Parts of ShareX (screen capture, capture window handling, clipboard) ...
+    GNU GPL version 2 or later, used here under version 3 (LICENSE.txt)
+      Copyright (c) 2007-2026 ShareX Team
+      https://github.com/ShareX/ShareX (commit f37106a)
+      Changed for Cometsnap; see src/Cometsnap.Core/ShareX in the source.
   - ZXing.Net 0.16.11 (QR codes) .......... Apache License 2.0
       https://github.com/micjahn/ZXing.Net
   - Vortice.Direct3D11, Vortice.MediaFoundation, Vortice.DXGI,

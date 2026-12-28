@@ -16,7 +16,7 @@ namespace Cometsnap.App.Capture;
 public sealed class CaptureController
 {
     private readonly CometApp _app;
-    private readonly CaptureOverlay _overlay;
+    private CaptureOverlay _overlay;
     private readonly CaptureStore _store;
     private readonly uint _pid = (uint)Environment.ProcessId;
     private DispatcherTimer? _delayTimer;
@@ -38,8 +38,24 @@ public sealed class CaptureController
         _app = app;
         _store = new CaptureStore(() => app.CapturesFolder);
 
-        _overlay = new CaptureOverlay();
-        _overlay.Confirmed += (image, rect) =>
+        _overlay = NewOverlay();
+        StartKeepingWarm();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) =>
+        {
+            _overlayStale = true;
+            _app.Dispatcher.BeginInvoke(DispatcherPriority.Normal, RefitIfScreensChanged);
+        };
+    }
+
+    /// <summary>
+    /// A new capture window, off-screen and ready to open. As in ShareX every capture gets its own: one
+    /// window kept for days carried whatever a sleep, a screen waking late or a driver reset had done to
+    /// it into the first capture after a break.
+    /// </summary>
+    private CaptureOverlay NewOverlay()
+    {
+        var overlay = new CaptureOverlay();
+        overlay.Confirmed += (image, rect) =>
         {
             var pickImage = _pickImage;
             _pickImage = null;
@@ -47,22 +63,34 @@ public sealed class CaptureController
             else if (pickImage is not null) pickImage(image, rect);
             else Deliver(image, rect);
         };
-        _overlay.Cancelled += () => { _pick = null; _pickImage = null; };
-        _overlay.SaveRequested += image => { _pick = null; _pickImage = null; SaveAs(image); };
-        _overlay.EditRequested += (image, doc) => { _pick = null; _pickImage = null; _app.OpenInEditor(image, doc); };
+        overlay.Cancelled += () => { _pick = null; _pickImage = null; };
+        overlay.SaveRequested += image => { _pick = null; _pickImage = null; SaveAs(image); };
+        overlay.EditRequested += (image, doc) => { _pick = null; _pickImage = null; _app.OpenInEditor(image, doc); };
         // Wheel with the button held: a scrolling capture (not while picking what to record).
-        _overlay.CanScroll = () => _pick is null && !_app.Scrolling.IsRunning;
-        _overlay.ScrollStarted += (rect, delta) =>
+        overlay.CanScroll = () => _pick is null && !_app.Scrolling.IsRunning;
+        overlay.ScrollStarted += (rect, delta) =>
         {
             var pickImage = _pickImage; // "Copy text" reads the whole long page
             _pickImage = null;
             _app.Scrolling.RunHeld(rect, delta, pickImage);
         };
-        _overlay.ColorPicked += (color, text) => (_colorToast ??= new ColorToast()).ShowFor(color, text);
-        _overlay.Prewarm();
-        StartKeepingWarm();
-        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) =>
-            _app.Dispatcher.BeginInvoke(DispatcherPriority.Normal, RefitIfScreensChanged);
+        overlay.ColorPicked += (color, text) => (_colorToast ??= new ColorToast()).ShowFor(color, text);
+        overlay.Ended += () => _app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, RenewOverlay);
+        overlay.Prewarm();
+        _overlayStale = false;
+        return overlay;
+    }
+
+    /// <summary>The screens changed, slept or woke since the waiting window was made: don't use it.</summary>
+    private volatile bool _overlayStale;
+
+    /// <summary>Replaces the capture window with a new one, unless a capture is open.</summary>
+    private void RenewOverlay()
+    {
+        if (_overlay.IsCapturing) return;
+        var old = _overlay;
+        _overlay = NewOverlay();
+        old.Close();
     }
 
     /// <summary>
@@ -101,7 +129,7 @@ public sealed class CaptureController
     /// <summary>
     /// After a quiet spell Windows pages an idle tray app out, so the next overlay is slow to
     /// open and the first drag could be missed. Every few idle minutes, and when the PC wakes or
-    /// is unlocked, run the overlay's open path once, invisibly, so it stays ready.
+    /// is unlocked, make a new overlay, invisibly, so it stays ready.
     /// </summary>
     private void StartKeepingWarm()
     {
@@ -127,12 +155,18 @@ public sealed class CaptureController
     /// Warms up a moment from now, on the UI thread (system events arrive on their own thread).
     /// Also called when the screens turn back on after a break.
     /// </summary>
-    public void WarmSoon() => _app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+    public void WarmSoon()
+    {
+        _overlayStale = true; // a capture before then makes its own
+        _app.Dispatcher.BeginInvoke(DispatcherPriority.Background, WarmInAMoment);
+    }
+
+    private void WarmInAMoment()
     {
         var once = new DispatcherTimer(DispatcherPriority.Background, _app.Dispatcher) { Interval = TimeSpan.FromSeconds(3) };
         once.Tick += (_, _) => { once.Stop(); Warm(); };
         once.Start();
-    });
+    }
 
     private void Warm()
     {
@@ -143,7 +177,7 @@ public sealed class CaptureController
             FrozenScreen.Capture(new PixelRect(0, 0, 1, 1));
             WindowFinder.Snapshot(_pid);
             Monitors.All();
-            _overlay.Rewarm();
+            RenewOverlay();
             Services.StayResident.Pin();
         }
         catch
@@ -213,6 +247,7 @@ public sealed class CaptureController
         try
         {
             _lastUsed = Environment.TickCount64;
+            if (_overlayStale) RenewOverlay();
             _overlay.Begin(FrozenScreen.CaptureVirtualScreen(), Array.Empty<WindowInfo>(), Monitors.All(), _app.Settings, pickColor: true);
         }
         catch (Exception ex)
@@ -237,11 +272,22 @@ public sealed class CaptureController
         var sw = Stopwatch.StartNew();
         try
         {
+            // The window list comes from other apps and one of them may be stuck, so it is read beside the
+            // screen grab and never holds the capture up: if it is late, it joins the open overlay.
+            var listing = Task.Run(() => WindowFinder.Snapshot(_pid));
             var screen = FrozenScreen.CaptureVirtualScreen();
             var grabbed = sw.ElapsedMilliseconds;
-            var windows = WindowFinder.Snapshot(_pid);
-            var monitors = Monitors.All();
-            _overlay.Begin(screen, windows, monitors, _app.Settings, scrollHint, buttonHeldAtStart: buttonHeld);
+            if (_overlayStale) RenewOverlay();
+            var listed = listing.Wait(100);
+            var windows = listed ? listing.Result : Array.Empty<WindowInfo>();
+            var overlay = _overlay;
+            overlay.Begin(screen, windows, Monitors.All(), _app.Settings, scrollHint, buttonHeldAtStart: buttonHeld);
+            if (!listed)
+            {
+                overlay.ExpectWindows();
+                listing.ContinueWith(t => _app.Dispatcher.BeginInvoke(() => overlay.SetWindows(t.Result)),
+                    TaskContinuationOptions.OnlyOnRanToCompletion);
+            }
             Log.Info($"Overlay ready in {sw.ElapsedMilliseconds} ms (grab {grabbed} ms, {windows.Count} windows, {screen.Bounds})");
         }
         catch (Exception ex)
@@ -389,9 +435,7 @@ public sealed class CaptureController
         var copy = settings.StyleOnCopy ? Styled() : raw;
         var image = settings.StyleOnExport ? Styled() : raw;
 
-        if (settings.CopyToClipboardOnCapture && !ClipboardService.SetImage(copy))
-            Log.Error("Could not copy the capture to the clipboard");
-        Log.Info($"Capture {raw.PixelWidth}×{raw.PixelHeight} on clipboard in {sw.ElapsedMilliseconds} ms");
+        if (settings.CopyToClipboardOnCapture) _ = CopyInBackground(copy, sw);
 
         // The card shows what was saved (that is what Edit opens and a drag drops).
         if (from is { } rect) CaptureTaken?.Invoke(settings.AutoSave || askWhere || settings.AskWhereToSave ? image : copy, rect);
@@ -403,6 +447,15 @@ public sealed class CaptureController
             _ = SaveAndAnnounce(image, settings.OpenEditorAfterCapture);
         else if (settings.OpenEditorAfterCapture)
             _app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _app.OpenInEditor(image, new Cometsnap.Editor.AnnotationDocument()));
+    }
+
+    /// <summary>Another app can hold the clipboard for a while; the app stays responsive meanwhile.</summary>
+    private static async Task CopyInBackground(BitmapSource image, Stopwatch sw)
+    {
+        if (await ClipboardService.SetImageAsync(image))
+            Log.Info($"Capture {image.PixelWidth}×{image.PixelHeight} on clipboard in {sw.ElapsedMilliseconds} ms");
+        else
+            Log.Error("Could not copy the capture to the clipboard");
     }
 
     private async Task SaveAndAnnounce(BitmapSource image, bool thenEdit)

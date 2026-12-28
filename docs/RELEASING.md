@@ -35,7 +35,7 @@ Submitting each new release to Microsoft speeds that up and clears any false Def
 4. Upload `Cometsnap-Setup-x64.exe` (zip several files together if you want to send more at once).
 5. "What do you believe this file is?": **Incorrectly detected as malware/malicious** (or "unknown/warning").
 6. Notes, for example:
-   > Cometsnap is an open source (MIT) screenshot tool: https://github.com/mike-risky/cometsnap.
+   > Cometsnap is an open source (GPL v3) screenshot tool: https://github.com/mike-risky/cometsnap.
    > This installer is built by GitHub Actions from the public source and signed by SignPath Foundation.
    > Users see a SmartScreen warning on download. Please review and clear it.
 7. You get a submission ID and an email when the analysis is done (usually within a few days).
